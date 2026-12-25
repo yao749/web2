@@ -1,0 +1,3229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>课程中心</title>
+<script>
+// 学生端整站要求登录：没有学生 token（也没有教师预览 token）时，渲染前直接回登录页。
+(function () {
+  var p = location.pathname;
+  if ((p === '/student' || p === '/') &&
+      !localStorage.getItem('cs_student_token') &&
+      !localStorage.getItem('cs_token')) {
+    location.replace('/login?reason=student_login_required');
+  }
+})();
+</script>
+<link rel="stylesheet" href="/site.css?v=20261223livestage1">
+<link rel="stylesheet" href="/static/about.css?v=20261222about3">
+</head>
+<body class="student-page">
+<div class="topbar">
+  <span class="brand"><svg class="brandmark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4C8 4 4.5 5.6 3 7v12c1.5-1.4 5-3 9-3s7.5 1.6 9 3V7c-1.5-1.4-5-3-9-3z" fill="#e9c46a"/><path d="M12 4v12" stroke="#143024" stroke-width="1.6"/><path d="M6.5 9.5c1.5-.7 3-1 4.5-1M6.5 12.5c1.5-.7 3-1 4.5-1" stroke="#143024" stroke-width="1.1" stroke-linecap="round"/></svg>课程中心</span>
+  <span class="rolepill">学生端</span>
+  <span class="school" id="who"></span>
+  <span class="school" id="studentWho"></span>
+  <span class="spacer"></span>
+  <button id="studentAbout" type="button">关于</button>
+  <a href="/student#/">课程中心</a>
+  <a href="/login" id="studentLoginLink">登录</a>
+  <button id="studentSessions" class="hidden" type="button">登录设备</button>
+  <button id="studentSecurity" class="hidden" type="button">账号安全</button>
+  <button id="studentThemeButton" class="hidden" type="button">个性化背景</button>
+  <button id="studentLogout" class="hidden" type="button">退出</button>
+</div>
+
+<div class="student-workspace">
+  <aside class="student-sidebar hidden" aria-label="学生功能导航">
+    <div class="student-side-head"><b>学习空间</b><span>学生端</span></div>
+    <nav class="student-side-nav" id="studentNav">
+      <button type="button" class="student-nav-item" data-nav="courses"><span aria-hidden="true">课</span>课程列表</button>
+      <button type="button" class="student-nav-item hidden" data-nav="course"><span aria-hidden="true">节</span>当前课程</button>
+      <button type="button" class="student-nav-item hidden" data-nav="exam"><span aria-hidden="true">考</span>课程考试</button>
+      <button type="button" class="student-nav-item hidden" data-nav="discussion"><span aria-hidden="true">讨</span>讨论区</button>
+      <button type="button" class="student-nav-item hidden" data-nav="trend"><span aria-hidden="true">进</span>学习记录</button>
+      <button type="button" class="student-nav-item hidden" data-nav="resources"><span aria-hidden="true">资</span>课程资料</button>
+      <button type="button" class="student-nav-item hidden" data-nav="programming"><span aria-hidden="true">编</span>编程练习</button>
+      <button type="button" class="student-nav-item hidden" data-nav="wrongbook"><span aria-hidden="true">错</span>错题本</button>
+      <button type="button" class="student-nav-item hidden" data-nav="grades"><span aria-hidden="true">绩</span>我的成绩</button>
+    </nav>
+    <div class="student-side-note">每个功能使用独立页面，可随时通过侧栏切换。</div>
+  </aside>
+  <main class="student-main"><div class="wrap" id="app"></div></main>
+</div>
+
+<!-- 侧栏收起手柄：固定在视口左侧中部，始终停在这里，点击切换 收起/展开 -->
+<div class="stu-handles" id="stuSideHandles" aria-label="侧栏收起控制">
+  <button type="button" class="stu-side-toggle" id="btnStuSideToggle" aria-label="收起侧栏" aria-expanded="true" title="收起侧栏"><span aria-hidden="true">‹</span></button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="head">
+      <span class="t" id="modalTitle"></span>
+      <button class="btn small gray" id="modalDownload">下载</button>
+      <button class="btn small gray" id="modalClose">关闭</button>
+    </div>
+    <div class="body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="studentSecurityModal" aria-labelledby="studentSecurityTitle">
+  <div class="box pwdbox">
+    <div class="head"><span class="t" id="studentSecurityTitle">账号安全</span><button class="btn small gray" id="studentSecurityClose" type="button">关闭</button></div>
+    <div class="pad">
+      <section aria-labelledby="studentChangePwdTitle">
+        <h3 id="studentChangePwdTitle">修改密码</h3>
+        <form id="studentPwdForm">
+          <div class="field"><label for="stuPwdOld">当前密码</label><input class="input" id="stuPwdOld" type="password" autocomplete="current-password" maxlength="64" required></div>
+          <div class="field"><label for="stuPwdNew">新密码</label><input class="input" id="stuPwdNew" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="8~64 位" required></div>
+          <div class="field"><label for="stuPwdConfirm">确认新密码</label><input class="input" id="stuPwdConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="64" required></div>
+          <p class="muted">修改成功后，所有设备都需要用新密码重新登录。</p>
+          <p class="pwdmsg" id="stuPwdMsg" role="alert"></p>
+          <div class="dlg-actions"><button class="btn small gray" id="stuPwdCancel" type="button">取消</button><button class="btn" id="stuPwdSave" type="submit">确认修改</button></div>
+        </form>
+      </section>
+      <section aria-labelledby="studentEmailTitle">
+        <h3 id="studentEmailTitle">绑定邮箱</h3>
+        <p class="muted" id="stuEmailCur">绑定并验证邮箱后，忘记密码时可用邮箱验证码重置。</p>
+        <div class="field"><label for="stuEmailInput">邮箱</label><input class="input" id="stuEmailInput" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></div>
+        <p><button class="btn small" id="stuEmailSend" type="button">发送验证码</button></p>
+        <div class="field"><label for="stuEmailCode">邮箱验证码</label><input class="input" id="stuEmailCode" maxlength="6" inputmode="numeric" placeholder="6 位数字"></div>
+        <p class="muted">验证码 10 分钟有效、一次性。更换邮箱也需要重新验证。</p>
+        <p class="pwdmsg" id="stuEmailMsg" role="alert"></p>
+        <div class="dlg-actions"><button class="btn" id="stuEmailConfirm" type="button">确认绑定</button></div>
+      </section>
+      <section aria-labelledby="studentResetTitle">
+        <h3 id="studentResetTitle">邮箱重置密码</h3>
+        <p class="muted">可使用当前账号已绑定并验证的邮箱，无需输入当前密码。重置成功后所有设备需重新登录。</p>
+        <div class="field"><label for="stuResetEmail">绑定邮箱</label><input class="input" id="stuResetEmail" type="email" maxlength="254" placeholder="you@example.com"></div>
+        <p><button class="btn small" id="stuResetSend" type="button">发送重置验证码</button></p>
+        <div class="field"><label for="stuResetCode">邮箱验证码</label><input class="input" id="stuResetCode" maxlength="6" inputmode="numeric" placeholder="6 位数字"></div>
+        <div class="field"><label for="stuResetPwd">新密码</label><input class="input" id="stuResetPwd" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="8~64 位"></div>
+        <p class="pwdmsg" id="stuResetMsg" role="alert"></p>
+        <div class="dlg-actions"><button class="btn" id="stuResetSubmit" type="button">重置密码</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="studentThemeModal" aria-labelledby="studentThemeTitle">
+  <div class="box themebox">
+    <div class="head"><span class="t" id="studentThemeTitle">个性化界面背景</span><button class="btn small gray" id="studentThemeClose" type="button">关闭</button></div>
+    <div class="pad themepad">
+      <section class="theme-section">
+        <div class="theme-section-title"><b>界面预览</b><span class="muted">仅应用于你的学生账号</span></div>
+        <div class="theme-preview-card" id="studentThemePreview" style="margin-bottom:14px">
+          <div class="theme-preview-bar"><span class="theme-preview-dot"></span><span>学生学习空间</span></div>
+          <div class="theme-preview-body">
+            <div class="theme-preview-side"><i></i><i></i><i></i></div>
+            <div class="theme-preview-content"><div class="theme-preview-title">我的课程</div><div class="theme-preview-text"></div><div class="theme-preview-text short"></div></div>
+          </div>
+        </div>
+        <div class="theme-section-title"><b>背景图片</b><span class="muted" id="studentThemeFileName">未选择图片</span></div>
+        <div class="themeuploadrow">
+          <input type="file" id="studentThemeFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+          <button class="btn" id="studentThemePick" type="button">上传背景</button>
+          <button class="btn gray" id="studentThemeRemove" type="button">清除背景</button>
+        </div>
+        <div class="themegrid">
+          <label>铺法<select class="input" id="studentThemeFit"><option value="cover">铺满裁切</option><option value="contain">完整显示</option></select></label>
+          <label>白色遮罩<span class="themerange"><input type="range" id="studentThemeDim" min="0" max="80" step="1" value="18"><b id="studentThemeDimVal">18%</b></span></label>
+        </div>
+      </section>
+      <p class="muted themehint">支持 png / jpg / jpeg / webp / gif / bmp，最大 12MB。背景按学生账号独立保存。</p>
+      <div class="themedlg-actions"><span class="spacer"></span><button class="btn" id="studentThemeSave" type="button">保存并应用</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="/site.js?v=20261221spring1"></script>
+<script src="/static/about.js?v=20261222about3"></script>
+<script src="/static/personal-background.js?v=20261218studentfullscreen1"></script>
+<script>
+(function () {
+  const app = document.getElementById('app');
+  let courses = [];
+  let curCourse = null;
+  let courseMats = [];
+  let stuQuery = '';
+  let stuSubject = '';
+  // 切课件时把未提交的答案留在内存里，切回来能接着答（老师翻页不再清空学生作答）
+  const answerCache = {};
+
+  const SUBJECT_ORDER = ['数学', '物理', '化学', '生物', '科学', '信息技术', '语文', '英语',
+    '历史', '地理', '道德与法治', '体育', '音乐', '美术', '综合实践', '其他'];
+  const SUBJECT_COLORS = {
+    '数学': ['#1f5d43', '#3f9a6e'], '物理': ['#17406b', '#2f7bb5'],
+    '化学': ['#5e2b73', '#9b5cc0'], '生物': ['#1f6b34', '#4fa85f'],
+    '科学': ['#245c4f', '#4b9382'], '信息技术': ['#0d4a54', '#1f8a99'],
+    '语文': ['#7a2b33', '#b8553f'], '英语': ['#8a5200', '#c98a1f'],
+    '历史': ['#5b3a23', '#90693c'], '地理': ['#2b4a6b', '#4d7fa8'],
+    '道德与法治': ['#6b2c46', '#a35377'], '体育': ['#2d5f2d', '#5f9c3a'],
+    '音乐': ['#4a2d6b', '#8a63b8'], '美术': ['#6b3a1f', '#b07a3a']
+  };
+
+  function subjectOf(c) {
+    const s = c && c.subject ? String(c.subject).trim() : '';
+    return s || '其他';
+  }
+  function subjectRank(k) {
+    const i = SUBJECT_ORDER.indexOf(k);
+    return i < 0 ? 99 : i;
+  }
+  function subjectColors(s) { return SUBJECT_COLORS[s] || ['#33454a', '#5d7a80']; }
+
+  // ---------------- 学生账号会话（使用独立 token，和教师/管理员互不影响） ----------------
+  const STU_TOKEN_KEY = 'cs_student_token';
+  const STU_ACCOUNT_KEY = 'cs_student_account';
+
+  function stuToken() { return localStorage.getItem(STU_TOKEN_KEY) || ''; }
+
+  // 业务请求优先带学生 token：后端据此绑定学号姓名，防冒名提交/查分。
+  // 未登录时回退原逻辑（教师预览用 cs_token，纯匿名为空），兼容不受影响。
+  const _csTokenFallback = CS.token.bind(CS);
+  CS.token = function () { return stuToken() || _csTokenFallback(); };
+
+  function paintStuAccount(account) {
+    const login = document.getElementById('studentLoginLink');
+    const logout = document.getElementById('studentLogout');
+    const sessions = document.getElementById('studentSessions');
+    const security = document.getElementById('studentSecurity');
+    const who = document.getElementById('studentWho');
+    const sidebar = document.querySelector('.student-sidebar');
+    const handles = document.getElementById('stuSideHandles');
+    if (!login || !logout || !who) return;
+    const showStuUi = !!(account && account.role === 'STUDENT');
+    if (sidebar) sidebar.classList.toggle('hidden', !showStuUi);
+    if (handles) handles.classList.toggle('hidden', !showStuUi);
+    if (account) {
+      login.classList.add('hidden');
+      logout.classList.remove('hidden');
+      const themeButton = document.getElementById('studentThemeButton');
+    if (themeButton) themeButton.classList.remove('hidden');
+    if (sessions) sessions.classList.remove('hidden');
+      if (security) security.classList.remove('hidden');
+      who.textContent = (account.real_name || account.user_id || '') +
+        (account.real_name && account.user_id ? ' · ' + account.user_id : '');
+    } else {
+      login.classList.remove('hidden');
+      logout.classList.add('hidden');
+      const themeButton = document.getElementById('studentThemeButton');
+      if (themeButton) themeButton.classList.add('hidden');
+      if (window.StudentPersonalBackground) StudentPersonalBackground.reset();
+      if (sessions) sessions.classList.add('hidden');
+      if (security) security.classList.add('hidden');
+      who.textContent = '';
+    }
+  }
+
+  function saveStuAccount(account) {
+    let prev = {};
+    try { prev = JSON.parse(localStorage.getItem(STU_ACCOUNT_KEY) || '{}') || {}; } catch (e) { prev = {}; }
+    const changed = !!(prev.user_id || prev.school) &&
+      (String(prev.user_id || '') !== String((account && account.user_id) || '') ||
+       String(prev.school || '') !== String((account && account.school) || ''));
+    if (changed && typeof resetProgUiForAccount === 'function') resetProgUiForAccount();
+    localStorage.setItem(STU_ACCOUNT_KEY, JSON.stringify(account || {}));
+    if (account && account.user_id) {
+      localStorage.setItem('dck_sid', account.user_id);
+      localStorage.setItem('disc_sid', account.user_id);
+      if (account.real_name) {
+        localStorage.setItem('dck_sname', account.real_name);
+        localStorage.setItem('disc_sname', account.real_name);
+      }
+    }
+  }
+
+  let stuAccountInFlight = false;
+  async function loadStuAccount(kick) {
+    if (stuAccountInFlight || document.hidden) return;
+    const token = stuToken();
+    if (!token) { paintStuAccount(null); return; }
+    stuAccountInFlight = true;
+    try {
+      const res = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+      if (!res.ok) {
+        const err = new Error('unauthorized');
+        err.status = res.status;
+        throw err;
+      }
+      const account = await res.json();
+      if (!account || account.role !== 'STUDENT') throw new Error('role mismatch');
+      saveStuAccount(account);
+      paintStuAccount(account);
+      if (window.StudentPersonalBackground) StudentPersonalBackground.load();
+    } catch (e) {
+      // 只有明确的 token 失效/角色不符才清会话；断网、服务 5xx 不能把学生误登出。
+      if (e.status !== 401 && e.message !== 'role mismatch') return;
+      localStorage.removeItem(STU_TOKEN_KEY);
+      localStorage.removeItem(STU_ACCOUNT_KEY);
+      if (typeof resetProgUiForAccount === 'function') resetProgUiForAccount();
+      paintStuAccount(null);
+      // 心跳发现被新设备顶掉：提示并回学生登录页
+      if (kick && e.status === 401) {
+        CS.toast('账号已在另一台设备登录，当前设备已下线');
+        setTimeout(function () { location.href = '/login?reason=kicked'; }, 1200);
+      } else if (!_csTokenFallback()) {
+        // 学生 token 失效且没有教师预览 token：整站要求登录，直接回登录页。
+        location.replace('/login?reason=expired');
+      }
+    } finally {
+      stuAccountInFlight = false;
+    }
+  }
+
+  const studentLogoutBtn = document.getElementById('studentLogout');
+  if (studentLogoutBtn) {
+    studentLogoutBtn.onclick = function () {
+      // keepalive：清 cookie 的请求不会被紧接着的页面跳转取消。
+      fetch('/api/auth/logout', { method: 'POST', headers: CS.headers(), keepalive: true }).catch(function () {});
+      if (typeof resetProgUiForAccount === 'function') resetProgUiForAccount();
+      localStorage.removeItem(STU_TOKEN_KEY);
+      localStorage.removeItem(STU_ACCOUNT_KEY);
+      localStorage.removeItem('dck_sid');
+      localStorage.removeItem('dck_sname');
+      localStorage.removeItem('disc_sid');
+      localStorage.removeItem('disc_sname');
+      location.href = '/login';
+    };
+  }
+
+  const studentSessionsBtn = document.getElementById('studentSessions');
+  if (studentSessionsBtn) {
+    studentSessionsBtn.onclick = function () { CS.sessionsPanel({}); };
+  }
+
+  (function bindStudentSecurity() {
+    const modal = document.getElementById('studentSecurityModal');
+    const get = function (id) { return document.getElementById(id); };
+    const securityBtn = get('studentSecurity');
+    if (!modal || !securityBtn) return;
+
+    function setMsg(id, text, ok) {
+      const el = get(id);
+      if (!el) return;
+      el.textContent = text || '';
+      el.style.color = ok ? '#1a7f37' : '#b42318';
+    }
+    async function authPost(url, body) {
+      const token = stuToken();
+      if (!token) throw new Error('学生登录状态已失效，请重新登录');
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(data.error || ('请求失败 ' + response.status));
+      return data;
+    }
+    async function publicPost(url, body) {
+      const response = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(data.error || ('请求失败 ' + response.status));
+      return data;
+    }
+    function close() { CS.closeModal(modal); }
+    securityBtn.onclick = function () {
+      const account = JSON.parse(localStorage.getItem(STU_ACCOUNT_KEY) || '{}');
+      const emailInput = get('stuEmailInput');
+      const resetEmail = get('stuResetEmail');
+      if (account.email) {
+        emailInput.value = account.email;
+        resetEmail.value = account.email;
+        get('stuEmailCur').textContent = account.email_verified
+          ? '已验证邮箱：' + account.email + '。如需更换，可填写新邮箱并重新验证。'
+          : '当前邮箱尚未验证，请完成验证码验证后再用于重置密码。';
+      } else {
+        emailInput.value = '';
+        resetEmail.value = '';
+        get('stuEmailCur').textContent = '尚未绑定邮箱。先绑定并验证邮箱，之后即可通过邮箱验证码重置密码。';
+      }
+      ['stuPwdMsg', 'stuEmailMsg', 'stuResetMsg'].forEach(function (id) { setMsg(id, ''); });
+      modal.classList.add('show');
+      get('stuPwdOld').focus();
+    };
+    get('studentSecurityClose').onclick = close;
+    get('stuPwdCancel').onclick = close;
+    modal.onclick = function (event) { if (event.target === modal) close(); };
+    get('studentPwdForm').onsubmit = async function (event) {
+      event.preventDefault();
+      const oldPassword = get('stuPwdOld').value;
+      const newPassword = get('stuPwdNew').value;
+      if (newPassword.length < 8 || newPassword.length > 64) {
+        setMsg('stuPwdMsg', '新密码长度需为 8~64 位'); return;
+      }
+      if (newPassword !== get('stuPwdConfirm').value) {
+        setMsg('stuPwdMsg', '两次输入的新密码不一致'); return;
+      }
+      if (newPassword === oldPassword) { setMsg('stuPwdMsg', '新密码不能与当前密码相同'); return; }
+      const button = get('stuPwdSave');
+      button.disabled = true;
+      try {
+        await authPost('/api/auth/change-password', { old_password: oldPassword, new_password: newPassword });
+        get('stuPwdOld').value = '';
+        get('stuPwdNew').value = '';
+        get('stuPwdConfirm').value = '';
+        setMsg('stuPwdMsg', '密码已修改，请使用新密码重新登录。', true);
+        setTimeout(function () {
+          if (typeof resetProgUiForAccount === 'function') resetProgUiForAccount();
+          localStorage.removeItem(STU_TOKEN_KEY);
+          localStorage.removeItem(STU_ACCOUNT_KEY);
+          location.href = '/login?reason=password_changed';
+        }, 900);
+      } catch (error) { setMsg('stuPwdMsg', error.message); }
+      finally { button.disabled = false; }
+    };
+    get('stuEmailSend').onclick = async function () {
+      const email = get('stuEmailInput').value.trim();
+      try {
+        await authPost('/api/auth/email/bind-request', { email: email });
+        setMsg('stuEmailMsg', '验证码已发送，请查收邮箱（10 分钟内有效）。', true);
+      } catch (error) { setMsg('stuEmailMsg', error.message); }
+    };
+    get('stuEmailConfirm').onclick = async function () {
+      const email = get('stuEmailInput').value.trim();
+      const code = get('stuEmailCode').value.trim();
+      try {
+        await authPost('/api/auth/email/bind-confirm', { email: email, code: code });
+        setMsg('stuEmailMsg', '邮箱绑定并验证成功。', true);
+        get('stuResetEmail').value = email;
+        await loadStuAccount();
+        const account = JSON.parse(localStorage.getItem(STU_ACCOUNT_KEY) || '{}');
+        get('stuEmailCur').textContent = '已验证邮箱：' + (account.email || email) + '。';
+      } catch (error) { setMsg('stuEmailMsg', error.message); }
+    };
+    get('stuResetSend').onclick = async function () {
+      try {
+        await publicPost('/api/auth/email/reset-request', { email: get('stuResetEmail').value.trim() });
+        setMsg('stuResetMsg', '如该邮箱已绑定并验证，验证码将发送至邮箱；10 分钟内有效。', true);
+      } catch (error) { setMsg('stuResetMsg', error.message); }
+    };
+    get('stuResetSubmit').onclick = async function () {
+      const email = get('stuResetEmail').value.trim();
+      const code = get('stuResetCode').value.trim();
+      const newPassword = get('stuResetPwd').value;
+      if (newPassword.length < 8 || newPassword.length > 64) {
+        setMsg('stuResetMsg', '新密码长度需为 8~64 位'); return;
+      }
+      try {
+        await publicPost('/api/auth/email/reset-confirm', { email: email, code: code, new_password: newPassword });
+        setMsg('stuResetMsg', '密码重置成功，请使用新密码重新登录。', true);
+        setTimeout(function () {
+          localStorage.removeItem(STU_TOKEN_KEY);
+          localStorage.removeItem(STU_ACCOUNT_KEY);
+          if (typeof resetProgUiForAccount === 'function') resetProgUiForAccount();
+          location.href = '/login?reason=password_reset';
+        }, 1000);
+      } catch (error) { setMsg('stuResetMsg', error.message); }
+    };
+  })();
+
+  let navCourseId = '';
+  let navProgrammingAllowed = false;
+  // 不依赖当前课程的全局页：登录学生常显（错题本 / 我的成绩 / 课程列表）。
+  const GLOBAL_NAV_KEYS = { courses: 1, wrongbook: 1, grades: 1 };
+  const GLOBAL_NAV_ROUTES = { courses: '#/', wrongbook: '#/wrongbook', grades: '#/grades' };
+  // 侧栏导航按功能页分路由；编程练习按当前课程的信息技术学科门控显示。
+  function syncStudentNav(courseId, section, programmingAllowed) {
+    navCourseId = courseId ? String(courseId) : '';
+    navProgrammingAllowed = !!programmingAllowed;
+    document.querySelectorAll('#studentNav [data-nav]').forEach(function (button) {
+      const key = button.dataset.nav;
+      button.classList.toggle('hidden', !GLOBAL_NAV_KEYS[key] && !navCourseId);
+      if (key === 'programming') button.classList.toggle('hidden', !navCourseId || !navProgrammingAllowed);
+      const active = key === section;
+      button.classList.toggle('on', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  document.getElementById('studentNav').onclick = function (event) {
+    const button = event.target.closest('[data-nav]');
+    if (!button) return;
+    const key = button.dataset.nav;
+    if (GLOBAL_NAV_ROUTES[key]) { location.hash = GLOBAL_NAV_ROUTES[key]; return; }
+    if (!navCourseId) return;
+    const cid = encodeURIComponent(navCourseId);
+    const routes = {
+      course: '#/course/' + cid,
+      exam: '#/course/' + cid + '/exams',
+      discussion: '#/course/' + cid + '/discussion',
+      trend: '#/course/' + cid + '/trend',
+      resources: '#/course/' + cid + '/resources',
+      programming: '#/programming/' + cid
+    };
+    if (routes[key]) location.hash = routes[key];
+  };
+
+  // ---------------- 课程墙（与教师端同一套视觉） ----------------
+  function subjectChipsHtml() {
+    const counts = {};
+    courses.forEach(function (c) {
+      const s = subjectOf(c);
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    const keys = Object.keys(counts).sort(function (a, b) {
+      return subjectRank(a) - subjectRank(b) || a.localeCompare(b, 'zh');
+    });
+    return '<button class="subjchip' + (stuSubject ? '' : ' on') + '" data-s="">全部 <i>' +
+      courses.length + '</i></button>' + keys.map(function (k) {
+        return '<button class="subjchip' + (stuSubject === k ? ' on' : '') + '" data-s="' + CS.esc(k) + '">' +
+          CS.esc(k) + ' <i>' + counts[k] + '</i></button>';
+      }).join('');
+  }
+
+  function filteredCourses() {
+    const q = stuQuery.trim().toLowerCase();
+    return courses.filter(function (c) {
+      if (stuSubject && subjectOf(c) !== stuSubject) return false;
+      if (!q) return true;
+      return (String(c.title || '') + ' ' + String(c.subtitle || '') + ' ' + String(c.description || '') + ' ' +
+        subjectOf(c)).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderHome() {
+    const list = filteredCourses();
+    const subjects = {};
+    courses.forEach(function (c) { subjects[subjectOf(c)] = true; });
+    const lessonTotal = courses.reduce(function (s, c) { return s + (c.file_count || 0); }, 0);
+
+    const cards = list.map(function (c) {
+      const subj = subjectOf(c);
+      const col = subjectColors(subj);
+      return '<div class="kcard" role="button" tabindex="0" data-id="' + CS.esc(c.id) + '" aria-label="进入课程 ' + CS.esc(c.title) + '">' +
+        '<div class="kcover" style="background:linear-gradient(135deg,' + col[0] + ',' + col[1] + ')">' +
+          '<span class="kcsubj">' + CS.esc(subj) + '</span>' +
+          '<span class="kctitle">' + CS.esc(c.title) + '</span>' +
+        '</div>' +
+        '<div class="kbody">' +
+          '<div class="ksub">' + CS.esc(c.subtitle || c.description || '还没有简介') + '</div>' +
+          '<div class="kstats"><span>资料 <b>' + (c.file_count || 0) + '</b></span>' +
+          (c.file_size ? '<span><b>' + CS.fmtSize(c.file_size) + '</b></span>' : '') + '</div>' +
+          '<div class="kfoot"><span class="muted">点开看课件</span>' +
+            '<span class="btn small" data-go="1">进入课程</span></div>' +
+        '</div></div>';
+    }).join('');
+
+    app.innerHTML =
+      '<div class="panel homepanel student-home">' +
+      '<div class="student-hero">' +
+        '<div class="student-hero-main">' +
+          '<div class="homeeyebrow">学习空间</div>' +
+          '<h1 class="hometitle">课程中心</h1>' +
+          '<p class="muted" id="homeSub">共 ' + courses.length + ' 门课 · ' + Object.keys(subjects).length + ' 个科目</p>' +
+        '</div>' +
+        '<div class="student-hero-side">' +
+          '<div class="searchbox"><span class="searchico" aria-hidden="true">⌕</span>' +
+          '<input class="input" id="stuSearch" aria-label="搜索课程" placeholder="搜课程名 / 副标题 / 科目…" autocomplete="off" value="' + CS.esc(stuQuery) + '"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="homestats">' +
+        '<div class="hstat"><b>' + courses.length + '</b><span>课程</span></div>' +
+        '<div class="hstat"><b>' + Object.keys(subjects).length + '</b><span>科目</span></div>' +
+        '<div class="hstat"><b>' + lessonTotal + '</b><span>资料</span></div>' +
+        '<div class="hstat"><b class="hstat-time">' + (courses.filter(function (c) { return c.interactive_url; }).length) + '</b><span>互动课堂</span></div>' +
+      '</div>' +
+      '<div class="homefilter">' +
+        '<div class="sidechips homechips" id="stuSubjects">' + subjectChipsHtml() + '</div>' +
+        '<span class="muted homecount">' + list.length + ' / ' + courses.length + ' 门</span>' +
+      '</div>' +
+      '<div class="home-section-title course-section-title"><span>全部课程</span><span class="homesec-count">' + list.length + ' 门</span></div>' +
+      '<div class="kgrid">' + (cards || '<div class="empty empty-rich" style="grid-column:1/-1">' +
+        '<b>' + (stuQuery || stuSubject ? '没有匹配的课程' : '老师还没发布课程') + '</b>' +
+        '<span>' + (stuQuery || stuSubject ? '换个关键词或科目试试' : '课程发布后会显示在这里') + '</span></div>') + '</div>' +
+      '</div>';
+
+    curCourse = null;
+    syncStudentNav('', 'courses');
+
+    const input = document.getElementById('stuSearch');
+    input.addEventListener('input', CS.debounce(function () {
+      stuQuery = this.value || '';
+      renderHome();
+      const el = document.getElementById('stuSearch');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    }, 200));
+
+    document.getElementById('stuSubjects').querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () { stuSubject = b.dataset.s || ''; renderHome(); };
+    });
+
+    app.querySelectorAll('.kcard[data-id]').forEach(function (el) {
+      const go = function () { location.hash = '#/course/' + el.dataset.id; };
+      el.onclick = go;
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
+    });
+  }
+
+  // ---------------- 课程功能页 ----------------
+  const COURSE_SECTIONS = {
+    lessons: { label: '课时课件', suffix: '', icon: '学' },
+    programming: { label: '编程练习', suffix: '', icon: '编' },
+    exams: { label: '课程考试', suffix: '/exams', icon: '考' },
+    discussion: { label: '讨论区', suffix: '/discussion', icon: '讨' },
+    trend: { label: '学习记录', suffix: '/trend', icon: '进' },
+    resources: { label: '课程资料', suffix: '/resources', icon: '资' }
+  };
+
+  function courseHero(c, section) {
+    return '<section class="student-course-hero course-function-hero">' +
+      '<div class="sch-main">' +
+        '<a class="backlink" href="#/">← 返回课程列表</a>' +
+        '<div class="sch-meta">' + (c.subject ? '<em class="subjtag">' + CS.esc(c.subject) + '</em>' : '') +
+          '<span class="sch-eyebrow">' + CS.esc(COURSE_SECTIONS[section].label) + '</span></div>' +
+        '<h1 class="sch-title">' + CS.esc(c.title) + '</h1>' +
+        (c.subtitle ? '<p class="sch-sub">' + CS.esc(c.subtitle) + '</p>' : '') +
+      '</div>' +
+      '<div class="sch-side"><div class="sch-note">独立功能页面 · 侧栏可随时切换</div></div>' +
+      '</section>';
+  }
+
+  function courseFunctionLayout(c, section, reader, lessons) {
+    return courseHero(c, section) +
+      '<div class="study-layout course-function-layout"><aside class="study-nav" aria-label="课时导航">' +
+      '<div class="study-nav-head"><b>课时导航</b></div>' +
+      (lessons || '') + '</aside><section class="study-reader course-function-content"' + (section === 'lessons' ? ' id="studyReader"' : '') + '>' + reader + '</section></div>';
+  }
+
+  function emptyCourseReader() {
+    return '<div class="study-empty"><span class="study-empty-icon">课</span><h2>从课件开始学习</h2>' +
+      '<p>选择左侧课时中的课件，阅读内容并完成随堂练习。</p></div>';
+  }
+
+  function renderCourse(c, section) {
+    section = COURSE_SECTIONS[section] ? section : 'lessons';
+    curCourse = c;
+    syncStudentNav(c.id, section === 'lessons' ? 'course' : section, subjectOf(c) === '信息技术');
+    document.title = COURSE_SECTIONS[section].label + ' · ' + c.title + ' · 课程中心';
+    let reader = emptyCourseReader();
+    if (section === 'lessons') {
+      app.innerHTML = courseFunctionLayout(c, section, reader, '<div id="lessonBox"></div>');
+      const liveBox = document.getElementById('liveBox');
+      if (liveBox) liveBox.remove();
+      app.insertAdjacentHTML('afterbegin', '<div id="liveBox"></div>');
+      startFollow(c.id);
+      return;
+    }
+    if (section === 'exams') {
+      reader = '<div class="panel exampanel" id="examPanel">' +
+        '<div class="trendhead"><h2>课程考试</h2><span class="muted">限时作答 · 倒计时归零自动交卷</span></div>' +
+        '<div class="discidrow"><input class="input" id="examSid" placeholder="学号"><input class="input" id="examSname" placeholder="姓名"><button class="btn small gray" id="btnExamRefresh">刷新</button></div>' +
+        '<div id="examListBox"><div class="empty">填学号后查看本场考试</div></div></div>';
+    } else if (section === 'trend') {
+      reader = '<div class="panel trendpanel" id="trendPanel">' +
+        '<div class="trendhead"><h2>我的进退步</h2><span class="muted">按班级排名 · 每份有作答的课件算一次</span></div>' +
+        '<div class="discidrow"><input class="input" id="trendSid" placeholder="学号（和作答同一个）"><input class="input" id="trendSname" placeholder="姓名（和作答同一个）"><button class="btn small" id="btnTrend">查看</button></div>' +
+        '<div id="trendBody"><div class="empty">填学号，看自己每次的班级排名变化</div></div></div>';
+    } else if (section === 'discussion') {
+      reader = '<div class="discbox" id="discBox">' +
+        '<div class="dh">讨论区 <span class="muted" id="discOpenHint">老师开放后，可提问和讨论</span></div>' +
+        '<div class="discidrow"><input class="input" id="discSid" placeholder="学号"><input class="input" id="discSname" placeholder="姓名"></div>' +
+        '<div id="discList"><div class="empty">讨论区加载中…</div></div>' +
+        '<div id="askQuote" class="askquote hidden"></div>' +
+        '<div class="discform"><input class="input" id="discBody" placeholder="说点什么……（回车发送）" maxlength="600">' +
+        '<button class="btn small" id="btnSendDisc">发言</button></div></div>';
+    } else {
+      reader = '<section class="course-resources" id="courseResources"><div class="trendhead"><h2>课程资料（' +
+        (c.files ? c.files.length : 0) + '）</h2><span class="muted">教师上传，可下载</span></div>' + resourcesHtml(c) + '</section>';
+    }
+    app.innerHTML = courseFunctionLayout(c, section, reader);
+    if (section === 'exams') initExams(c.id);
+    if (section === 'trend') initTrend(c.id);
+    if (section === 'discussion') {
+      initDiscussion(c.id);
+      followCourseId = c.id;
+      followVersion = '';
+      lastFollowAt = Date.now();
+      pollFollow(c.id);
+      scheduleFollow(c.id);
+    }
+  }
+
+  function resourcesHtml(c) {
+    if (!c.files || !c.files.length) return '<div class="empty">这节课还没有资料</div>';
+    return '<div class="filelist">' + c.files.map(function (f, i) {
+      const can = ['pdf', 'image', 'video', 'text', 'html'].indexOf(f.kind) >= 0;
+      return '<div class="filerow"><div class="icon ' + CS.esc(f.kind) + '">' + CS.kindLabel(f.kind) + '</div>' +
+        '<div class="meta"><div class="name">' + CS.esc(f.name) + '</div><div class="sub">' + CS.fmtSize(f.size) +
+        ' · ' + CS.fmtTime(f.created_at) + '</div></div><div class="ops">' +
+        (can ? '<a class="btn small" href="' + CS.esc(f.preview_url) + '" target="_blank" rel="noopener">在线预览</a>' :
+          '<span class="muted" style="font-size:12px">请下载后打开</span>') +
+        '<a class="btn small gray" href="' + CS.esc(f.download_url) + '">下载</a></div></div>';
+    }).join('') + '</div>';
+  }
+
+  function initDiscussion(courseId) {
+    const sendBtn = document.getElementById('btnSendDisc');
+    if (sendBtn) sendBtn.onclick = sendDiscussion;
+    const bodyEl = document.getElementById('discBody');
+    if (bodyEl) bodyEl.onkeydown = function (e) { if (e.key === 'Enter') sendDiscussion(); };
+    const discListEl = document.getElementById('discList');
+    if (discListEl) discListEl.onclick = function (e) { const b = e.target.closest('.likebtn'); if (b) toggleLike(b); };
+  }
+
+  // ---------------- 考试（学生端：列表 + 倒计时作答） ----------------
+  let examTimer = null;
+  let examDraftTimer = null;
+  let examDraftInFlight = false;
+  let examDraftPending = false;
+  let examCtx = null; // {courseId, examId, submissionId, endsAt, blocks, sid, sname, draftVersion, submitting}
+  function initExams(courseId) {
+    const sid = document.getElementById('examSid');
+    const sname = document.getElementById('examSname');
+    const btn = document.getElementById('btnExamRefresh');
+    if (!sid || !btn) return;
+    sid.value = localStorage.getItem('dck_sid') || '';
+    sname.value = localStorage.getItem('dck_sname') || '';
+    btn.onclick = function () { loadStudentExams(courseId); };
+    if (sid.value.trim()) loadStudentExams(courseId);
+  }
+  async function loadStudentExams(courseId) {
+    const sid = (document.getElementById('examSid').value || '').trim();
+    const box = document.getElementById('examListBox');
+    if (!sid) { box.innerHTML = '<div class="empty">填学号后查看本场考试</div>'; return; }
+    localStorage.setItem('dck_sid', sid);
+    const sname = (document.getElementById('examSname').value || '').trim();
+    if (sname) localStorage.setItem('dck_sname', sname);
+    box.innerHTML = '<div class="empty">加载中…</div>';
+    try {
+      const d = await CS.api('/api/courses/' + courseId + '/exams?student_id=' + encodeURIComponent(sid) +
+        '&student_name=' + encodeURIComponent(sname));
+      const list = d.exams || [];
+      if (!list.length) { box.innerHTML = '<div class="empty">老师还没有发布考试</div>'; return; }
+      box.innerHTML = list.map(e => {
+        const my = e.my;
+        const state = my && my.submitted
+          ? '<span class="exambadge closed">已交 ' + my.score + '/' + my.total + '</span>'
+          : (e.status === 'open' ? '<span class="exambadge open">可考</span>' : '<span class="exambadge draft">未开放</span>');
+        const btnHtml = my && my.submitted
+          ? '<button class="btn small gray" disabled>已交卷</button>' +
+            '<button class="btn small" type="button" data-exam-ai="' + CS.esc(String(e.id)) + '" data-exam-title="' + CS.esc(e.title || '') + '" hidden>' + AI_SPARK + ' AI 分析</button>'
+          : (e.status === 'open' ? '<button class="btn small" data-exam="' + e.id + '">开始考试</button>' : '<button class="btn small gray" disabled>未开放</button>');
+        return '<div class="examcard"><div class="examhead"><b>' + CS.esc(e.title) + '</b>' + state + '</div>'
+          + '<div class="muted">' + e.question_count + ' 题 · 限时 ' + e.duration_min + ' 分钟</div>'
+          + '<div class="examops">' + btnHtml + '</div></div>';
+      }).join('');
+      box.querySelectorAll('[data-exam]').forEach(b => {
+        b.onclick = function () { startExam(courseId, b.dataset.exam); };
+      });
+      box.querySelectorAll('[data-exam-ai]').forEach(b => {
+        b.onclick = function () { openExamAiDialog(courseId, b.dataset.examAi, b.dataset.examTitle || ''); };
+      });
+      aiEnabled().then(function (on) {
+        if (!on) return;
+        box.querySelectorAll('[data-exam-ai]').forEach(function (b) {
+          b.hidden = false;
+          b.title = aiStatusCache.model ? '本校 AI 模型：' + aiStatusCache.model : '分析本次考试错题与薄弱点';
+        });
+      });
+    } catch (e) { box.innerHTML = '<div class="empty">加载失败：' + CS.esc(e.message) + '</div>'; }
+  }
+  async function startExam(courseId, examId) {
+    const sid = (document.getElementById('examSid').value || '').trim();
+    const sname = (document.getElementById('examSname').value || '').trim();
+    if (!sid) { CS.toast('请先填学号'); return; }
+    if (!sname) { CS.toast('请先填姓名'); return; }
+    try {
+      const d = await CS.post('/api/courses/' + courseId + '/exams/' + examId + '/start', { student_id: sid, student_name: sname });
+      const blocks = (d.questions.pages || []).flatMap(p => p.blocks || []).concat(d.questions.blocks || []);
+      examCtx = {
+        courseId, examId, submissionId: d.submission_id,
+        endsAt: new Date(d.ends_at).getTime(), blocks, sid, sname,
+        draftVersion: Number(d.draft_version) || 0, submitting: false,
+      };
+      openExamOverlay();
+      // 服务端草稿优先；如果本机草稿明显更新（例如上次请求失败），用本机草稿并补传。
+      let draft = Array.isArray(d.draft_answers) ? d.draft_answers : [];
+      const local = readLocalExamDraft(courseId, examId, sid);
+      const serverAt = d.draft_saved_at ? Date.parse(d.draft_saved_at) : 0;
+      if (local && Array.isArray(local.answers) && local.answers.length &&
+          ((!d.draft_saved_at) || (Number(local.at) || 0) > serverAt + 1000)) {
+        draft = local.answers;
+        setTimeout(function () { scheduleExamDraftSave(); }, 0);
+      }
+      if (draft.length) restoreExamAnswers(draft);
+    } catch (e) { CS.toast('开考失败：' + e.message); }
+  }
+  function examQuestionHtml(b, i) {
+    const kind = ({ single: '单选', multi: '多选', fill: '填空', qa: '问答' }[b.type] || '问答');
+    const head = '<div class="examqhead"><span class="exampkind">' + kind + '</span><b>' + (i + 1) + '. ' + CS.esc(b.q || '') + '</b></div>';
+    const qid = CS.esc(String(b.id == null ? '' : b.id));
+    if (b.type === 'single' || b.type === 'multi') {
+      const input = b.type === 'single' ? 'radio' : 'checkbox';
+      return '<div class="examq" data-qid="' + qid + '" data-type="' + input + '">' + head
+        + (b.options || []).map((o, j) => '<label class="examopt"><input type="' + input + '" name="exq_' + qid + '" value="' + j + '"><span>' + String.fromCharCode(65 + j) + '. ' + CS.esc(o) + '</span></label>').join('')
+        + '</div>';
+    }
+    if (b.type === 'fill') {
+      return '<div class="examq" data-qid="' + qid + '" data-type="fill">' + head + '<input class="input examfill" placeholder="填写答案"></div>';
+    }
+    return '<div class="examq" data-qid="' + qid + '" data-type="qa">' + head + '<textarea class="textarea examqa" rows="3" placeholder="写出你的答案"></textarea></div>';
+  }
+  function openExamOverlay() {
+    closeExamOverlay();
+    const ov = document.createElement('div');
+    ov.className = 'examoverlay';
+    ov.id = 'examOverlay';
+    ov.innerHTML = '<div class="exambox">'
+      + '<div class="examtop"><b id="examOvTitle">考试</b><span class="examcount" id="examCount">--:--</span><button class="btn small gray" id="examOvClose">放弃</button></div>'
+      + '<div class="exambody" id="examOvBody">' + examCtx.blocks.map(examQuestionHtml).join('') + '</div>'
+      + '<div class="examfoot"><span class="muted" id="examOvHint">答案自动保存 · 倒计时归零自动交卷</span><button class="btn" id="examOvSubmit">交卷</button></div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    document.getElementById('examOvClose').onclick = async function () {
+      if (await CS.confirm({ title: '关闭考试', body: '关闭后已保存的草稿会保留，下次进入可继续；本次不计分。确定？', danger: true })) {
+        await flushExamDraft(true);
+        examCtx = null;
+        closeExamOverlay();
+      }
+    };
+    document.getElementById('examOvSubmit').onclick = function () { submitExam(false); };
+    bindExamDraftAutosave();
+    examTimer = setInterval(tickExam, 500);
+    tickExam();
+  }
+  function tickExam() {
+    if (!examCtx) return;
+    const left = Math.max(0, examCtx.endsAt - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    const el = document.getElementById('examCount');
+    if (el) {
+      el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      el.classList.toggle('urgent', left <= 60000);
+    }
+    if (left <= 0) submitExam(true);
+  }
+  function collectExamAnswers() {
+    const out = [];
+    document.querySelectorAll('#examOvBody .examq').forEach(q => {
+      const qid = q.dataset.qid, type = q.dataset.type;
+      let value = '';
+      if (type === 'single') { const c = q.querySelector('input:checked'); value = c ? c.value : ''; }
+      else if (type === 'multi') { value = Array.from(q.querySelectorAll('input:checked')).map(c => c.value).sort().join(','); }
+      else if (type === 'fill') { value = (q.querySelector('.examfill').value || '').trim(); }
+      else { value = (q.querySelector('.examqa').value || '').trim(); }
+      out.push({ qid, value });
+    });
+    return out;
+  }
+  function examDraftKey(courseId, examId, sid) {
+    return 'exam_draft_' + courseId + '_' + examId + '_' + sid;
+  }
+  function saveLocalExamDraft() {
+    if (!examCtx) return;
+    try {
+      localStorage.setItem(examDraftKey(examCtx.courseId, examCtx.examId, examCtx.sid),
+        JSON.stringify({ at: Date.now(), answers: collectExamAnswers() }));
+    } catch (e) {}
+  }
+  function readLocalExamDraft(courseId, examId, sid) {
+    try {
+      const raw = localStorage.getItem(examDraftKey(courseId, examId, sid));
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return d && Array.isArray(d.answers) ? d : null;
+    } catch (e) { return null; }
+  }
+  function clearLocalExamDraft(ctx) {
+    try { localStorage.removeItem(examDraftKey(ctx.courseId, ctx.examId, ctx.sid)); } catch (e) {}
+  }
+  function setExamDraftHint(text) {
+    const el = document.getElementById('examOvHint');
+    if (el) el.textContent = text;
+  }
+  function restoreExamAnswers(items) {
+    const map = {};
+    (items || []).forEach(function (it) {
+      if (it && it.qid != null) map[String(it.qid)] = String(it.value == null ? '' : it.value);
+    });
+    document.querySelectorAll('#examOvBody .examq').forEach(function (q) {
+      const qid = q.dataset.qid;
+      if (!Object.prototype.hasOwnProperty.call(map, qid)) return;
+      const value = map[qid], type = q.dataset.type;
+      if (type === 'single') {
+        q.querySelectorAll('input[type=radio]').forEach(function (i) { i.checked = (i.value === value); });
+      } else if (type === 'multi') {
+        const set = {};
+        value.split(',').forEach(function (x) { if (x !== '') set[x] = 1; });
+        q.querySelectorAll('input[type=checkbox]').forEach(function (i) { i.checked = !!set[i.value]; });
+      } else if (type === 'fill') {
+        q.querySelector('.examfill').value = value;
+      } else {
+        q.querySelector('.examqa').value = value;
+      }
+    });
+  }
+  function bindExamDraftAutosave() {
+    const body = document.getElementById('examOvBody');
+    if (!body) return;
+    const onChange = function () {
+      if (!examCtx || examCtx.submitting) return;
+      saveLocalExamDraft();
+      clearTimeout(examDraftTimer);
+      examDraftTimer = setTimeout(function () { saveExamDraft(false); }, 600);
+    };
+    body.addEventListener('change', onChange);
+    body.addEventListener('input', onChange);
+  }
+  function scheduleExamDraftSave() {
+    if (!examCtx || examCtx.submitting) return;
+    saveLocalExamDraft();
+    clearTimeout(examDraftTimer);
+    examDraftTimer = setTimeout(function () { saveExamDraft(false); }, 600);
+  }
+  async function saveExamDraft(keepalive) {
+    if (!examCtx || examCtx.submitting) return false;
+    if (examDraftInFlight) { examDraftPending = true; return false; }
+    const ctx = examCtx;
+    examDraftInFlight = true;
+    const answers = collectExamAnswers();
+    try {
+      const r = await CS.api('/api/courses/' + ctx.courseId + '/exams/' + ctx.examId + '/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          submission_id: ctx.submissionId, student_id: ctx.sid, student_name: ctx.sname || '',
+          answers: answers, version: ctx.draftVersion,
+        }),
+        keepalive: !!keepalive,
+      });
+      if (examCtx === ctx) {
+        if (typeof r.version === 'number') ctx.draftVersion = r.version;
+        const t = r.saved_at ? new Date(r.saved_at).toLocaleTimeString() : '';
+        setExamDraftHint('草稿已保存' + (t ? ' ' + t : '') + ' · 倒计时归零自动交卷');
+      }
+      return true;
+    } catch (e) {
+      if (examCtx === ctx) {
+        setExamDraftHint(e.status === 409 ? '草稿已在另一窗口更新，请刷新后继续' : '草稿保存失败，答案仍在本页');
+      }
+      return false;
+    } finally {
+      examDraftInFlight = false;
+      if (examDraftPending) {
+        examDraftPending = false;
+        if (examCtx === ctx) setTimeout(function () { saveExamDraft(false); }, 0);
+      }
+    }
+  }
+  async function flushExamDraft(keepalive) {
+    if (!examCtx || examCtx.submitting) return;
+    clearTimeout(examDraftTimer);
+    examDraftTimer = null;
+    await saveExamDraft(keepalive);
+  }
+  async function submitExam(auto) {
+    if (!examCtx || examCtx.submitting) return;
+    const ctx = examCtx;
+    ctx.submitting = true;
+    if (examTimer) { clearInterval(examTimer); examTimer = null; }
+    clearTimeout(examDraftTimer);
+    examDraftTimer = null;
+    const answers = collectExamAnswers();
+    try {
+      const r = await CS.post('/api/courses/' + ctx.courseId + '/exams/' + ctx.examId + '/submit', {
+        submission_id: ctx.submissionId, student_id: ctx.sid, student_name: ctx.sname || '', answers,
+      });
+      ctx.submitted = true;
+      clearLocalExamDraft(ctx);
+      examCtx = null;
+      const body = document.getElementById('examOvBody');
+      const foot = document.querySelector('#examOverlay .examfoot');
+      if (body) body.innerHTML = '<div class="examresult"><div class="score">' + r.score + ' / ' + r.total + '</div>'
+        + '<p>' + (r.auto_submitted ? '服务端已到点自动交卷。' : (auto ? '倒计时归零，已自动交卷。' : '交卷成功。'))
+        + (r.late ? '（本次超过截止时间）' : '') + '</p>'
+        + '<button class="dck-ai-btn" type="button" id="examAiBtn" hidden>' + AI_SPARK + ' AI 分析本次考试</button>'
+        + '<div class="dck-ai-box" id="examAiBox" hidden></div></div>';
+      if (foot) foot.innerHTML = '<button class="btn" id="examOvDone">完成</button>';
+      const done = document.getElementById('examOvDone');
+      if (done) done.onclick = function () { closeExamOverlay(); loadStudentExams(ctx.courseId); };
+      const aiBtn = document.getElementById('examAiBtn');
+      const aiBox = document.getElementById('examAiBox');
+      if (aiBtn && aiBox) {
+        const examCourseId = ctx.courseId, examId = ctx.examId;
+        aiEnabled().then(function (on) {
+          if (!on || !document.body.contains(aiBtn)) return;
+          aiBtn.hidden = false;
+          aiBtn.title = aiStatusCache.model ? '本校 AI 模型：' + aiStatusCache.model : '分析本次考试错题与薄弱点';
+          aiBtn.onclick = function () { requestExamAi(examCourseId, examId, aiBtn, aiBox); };
+        });
+      }
+      const cnt = document.getElementById('examCount'); if (cnt) cnt.textContent = '已交卷';
+    } catch (e) {
+      ctx.submitting = false;
+      CS.toast('交卷失败：' + e.message + '；答案已保留，可重试');
+      saveLocalExamDraft();
+      saveExamDraft(false);
+      // 还没到截止时间就把倒计时接回去，别让学生以为时间停了。
+      if (Date.now() < ctx.endsAt && !examTimer) {
+        examTimer = setInterval(tickExam, 500);
+        tickExam();
+      }
+    }
+  }
+  async function requestExamAi(courseId, examId, btn, box) {
+    if (!box) return;
+    box.hidden = false;
+    box.classList.remove('err');
+    box.innerHTML = '<div class="aihd"><span class="dck-ai-loading"></span> AI 正在分析这次考试…</div>';
+    btn.disabled = true;
+    try {
+      const d = await CS.post('/api/courses/' + encodeURIComponent(courseId) + '/exams/' + encodeURIComponent(examId) + '/ai-analysis', {});
+      if (!d.analysis) throw new Error('AI 没有返回分析内容');
+      box.innerHTML = '<div class="aihd">' + AI_SPARK + ' 考试 AI 分析</div><div class="dck-ai-content"></div>';
+      box.querySelector('.dck-ai-content').textContent = d.analysis;
+    } catch (e) {
+      box.classList.add('err');
+      box.innerHTML = '<div class="aihd">分析失败</div>' + CS.esc((e && e.message) || '请稍后再试');
+    } finally { btn.disabled = false; }
+  }
+  async function openExamAiDialog(courseId, examId, title) {
+    const html = '<div class="head"><span class="t">考试 AI 分析</span></div>' +
+      '<div class="pad">' +
+        '<p class="muted">' + CS.esc(title || '本次考试') + '</p>' +
+        '<button class="dck-ai-btn examai-dlg-btn" type="button" id="examAiDlgBtn">' + AI_SPARK + ' 重新生成分析</button>' +
+        '<div class="dck-ai-box" id="examAiDlgBox" hidden></div>' +
+      '</div>' +
+      '<div class="dlg-actions"><button class="btn gray" type="button" id="examAiDlgClose">关闭</button></div>';
+    await CS._dlg(html, function (mask, close) {
+      const btn = mask.querySelector('#examAiDlgBtn');
+      const box = mask.querySelector('#examAiDlgBox');
+      mask.querySelector('#examAiDlgClose').onclick = function () { close(); };
+      btn.onclick = function () { requestExamAi(courseId, examId, btn, box); };
+      requestExamAi(courseId, examId, btn, box);
+    });
+  }
+  function closeExamOverlay() {
+    if (examTimer) { clearInterval(examTimer); examTimer = null; }
+    if (examDraftTimer) { clearTimeout(examDraftTimer); examDraftTimer = null; }
+    const ov = document.getElementById('examOverlay');
+    if (ov) ov.remove();
+  }
+  // 关页/切后台时把最后 600ms 内的改动也带走；keepalive 让浏览器在卸载后继续发请求。
+  window.addEventListener('pagehide', function () {
+    if (examCtx && !examCtx.submitting) flushExamDraft(true);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && examCtx && !examCtx.submitting) flushExamDraft(true);
+  });
+
+  // ---------------- 我的进退步（班级排名） ----------------
+  function initTrend(courseId) {
+    const sidEl = document.getElementById('trendSid');
+    const snameEl = document.getElementById('trendSname');
+    const btn = document.getElementById('btnTrend');
+    if (!sidEl || !btn) return;
+    sidEl.value = localStorage.getItem('dck_sid') || '';
+    if (snameEl) snameEl.value = localStorage.getItem('dck_sname') || '';
+    btn.onclick = function () { loadTrend(courseId); };
+    sidEl.onkeydown = function (e) { if (e.key === 'Enter') loadTrend(courseId); };
+    if (snameEl) snameEl.onkeydown = function (e) { if (e.key === 'Enter') loadTrend(courseId); };
+    if (sidEl.value.trim()) loadTrend(courseId);
+  }
+
+  async function loadTrend(courseId) {
+    const sidEl = document.getElementById('trendSid');
+    const snameEl = document.getElementById('trendSname');
+    const body = document.getElementById('trendBody');
+    const sid = sidEl.value.trim();
+    if (!sid) { CS.toast('请先填学号'); sidEl.focus(); return; }
+    const sname = (snameEl ? snameEl.value : '').trim() || (localStorage.getItem('dck_sname') || '').trim();
+    if (!sname) { CS.toast('请再填姓名，防止学号被误用'); if (snameEl) snameEl.focus(); return; }
+    localStorage.setItem('dck_sid', sid);
+    localStorage.setItem('dck_sname', sname);
+    body.innerHTML = '<div class="muted">加载中……</div>';
+    try {
+      const d = await CS.api('/api/courses/' + courseId + '/my-growth?student_id=' + encodeURIComponent(sid) +
+        '&student_name=' + encodeURIComponent(sname));
+      renderTrend(d);
+    } catch (e) {
+      body.innerHTML = '<div class="empty">加载失败：' + CS.esc(e.message) + '</div>';
+    }
+  }
+
+  /// 排名折线：纵轴名次（第 1 名在最上），红线连接相邻作答点，未作答留缺口
+  function renderTrend(d) {
+    const body = document.getElementById('trendBody');
+    const all = d.points || [];
+    const done = all.filter(function (p) { return p.rank != null; });
+    if (!done.length) {
+      body.innerHTML = '<div class="empty">这个学号还没有作答记录，先去课件里答题</div>';
+      return;
+    }
+    let summary;
+    if (d.recent == null) summary = '<span class="muted">再答一次就能看出进退步</span>';
+    else if (d.recent > 0) summary = '<b class="trend-up">近期趋势：进步了 +' + d.recent + ' 名</b>';
+    else if (d.recent < 0) summary = '<b class="trend-down">近期趋势：退步了 ' + d.recent + ' 名</b>';
+    else summary = '<b class="trend-flat">近期趋势：持平</b>';
+    const overall = d.trend == null ? '整体趋势：作答满 4 次后判定'
+      : d.trend > 0 ? '整体进步 ' + d.trend + ' 名'
+      : d.trend < 0 ? '整体退步 ' + (-d.trend) + ' 名' : '整体持平';
+
+    const W = 640, H = 230, L = 52, R = 16, T = 30, B = 34;
+    const maxRank = Math.max.apply(null, done.map(function (p) { return Math.max(p.rank, p.total); }).concat([2]));
+    const x = function (i) { return all.length === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (all.length - 1); };
+    const y = function (r) { return T + (r - 1) * (H - T - B) / (maxRank - 1); };
+    let segs = [], cur = [];
+    all.forEach(function (p, i) {
+      if (p.rank != null) cur.push([x(i), y(p.rank)]);
+      else if (cur.length) { segs.push(cur); cur = []; }
+    });
+    if (cur.length) segs.push(cur);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="trendsvg" role="img" aria-label="班级排名变化">';
+    for (let r = 1; r <= maxRank; r++) {
+      svg += '<line x1="' + L + '" y1="' + y(r) + '" x2="' + (W - R) + '" y2="' + y(r) + '" stroke="#eef1ee"/>' +
+        '<text x="' + (L - 8) + '" y="' + (y(r) + 4) + '" text-anchor="end" font-size="10" fill="#9aa8a0">第' + r + '名</text>';
+    }
+    segs.forEach(function (s) {
+      if (s.length > 1) svg += '<polyline points="' + s.map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-linejoin="round"/>';
+    });
+    all.forEach(function (p, i) {
+      if (p.rank == null) {
+        svg += '<circle cx="' + x(i) + '" cy="' + y(maxRank) + '" r="3" fill="none" stroke="#c4cdc7"><title>第' + (i + 1) + '次 未作答</title></circle>';
+      } else {
+        const anchor = i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle';
+        const lx = i === 0 ? x(i) - 4 : i === all.length - 1 ? x(i) + 4 : x(i);
+        svg += '<circle cx="' + x(i) + '" cy="' + y(p.rank) + '" r="4.5" fill="#c0392b"><title>' + CS.esc(p.title) + '：第' + p.rank + '名 / ' + p.total + '人</title></circle>' +
+          '<text x="' + lx + '" y="' + (y(p.rank) - 10) + '" text-anchor="' + anchor + '" font-size="11" fill="#5b6b63">第' + (i + 1) + '次 第' + p.rank + '名</text>';
+      }
+      svg += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="#9aa8a0">' + (i + 1) + '</text>';
+    });
+    svg += '</svg>';
+
+    let badges = '', prev = null;
+    all.forEach(function (p) {
+      if (p.rank == null) return;
+      let cls = 'flat', txt = '持平';
+      if (prev != null) {
+        const dlt = prev - p.rank;
+        if (dlt > 0) { cls = 'up'; txt = '进步了 +' + dlt + ' 名'; }
+        else if (dlt < 0) { cls = 'down'; txt = '退步了 ' + dlt + ' 名'; }
+      } else { cls = 'first'; txt = '首次 第' + p.rank + '名'; }
+      badges += '<span class="trendbadge ' + cls + '" title="' + CS.esc(p.title) + '">' + txt + '</span>';
+      prev = p.rank;
+    });
+
+    body.innerHTML = '<div class="trendsummary">' + summary + '<span class="muted">' + overall + '</span></div>' +
+      svg + '<div class="trendbadges">' + badges + '</div>' +
+      '<p class="muted" style="font-size:12px;margin:8px 0 0">排名口径：每份课件按答对题数排，同分同名次，只统计作答了的同学；悬停红点可看课件名。</p>';
+  }
+
+  // ---------------- 上课跟随 ----------------
+  let followTimer = null;
+  let followCourseId = '';
+  let lastLiveKey = '';
+  // 教师端「全屏课件」同步过来的自动全屏状态；学生仍可点按钮本地退出。
+  let liveStageForced = false;
+  let liveStageDismissed = false;
+  // 教师关闭跟随后保留学生最后看到的课堂快照，避免下一次轮询把它清空。
+  let displayedLive = null;
+  let lastFollowAt = 0;
+  let followFailures = 0;
+  /// 服务端给的版本号：内容没变时整包不变，下一次轮询只回 {unchanged:true}
+  let followVersion = '';
+
+  function stopFollow() {
+    if (followTimer) { clearTimeout(followTimer); followTimer = null; }
+    followCourseId = '';
+    followFailures = 0;
+    displayedLive = null;
+    lastLiveKey = '';
+    liveStageForced = false;
+    liveStageDismissed = false;
+    document.body.classList.remove('live-stage-lock');
+    const wrap = document.getElementById('liveBox')?.querySelector('.livewrap');
+    if (wrap) wrap.classList.remove('student-live-fullscreen');
+  }
+
+  // 前台每 4 秒跟手；30 秒无操作降到 10 秒；后台完全暂停，恢复立即补刷。
+  function followDelay() {
+    return followFailures ? Math.min(30000, 4000 * Math.pow(2, followFailures - 1))
+      : (Date.now() - lastFollowAt > 30000 ? 10000 : 4000);
+  }
+
+  function scheduleFollow(courseId) {
+    if (followTimer) clearTimeout(followTimer);
+    if (!followCourseId || document.hidden) { followTimer = null; return; }
+    followTimer = setTimeout(async function () {
+      followTimer = null;
+      if (!followCourseId || document.hidden) return;
+      await pollFollow(courseId);
+    }, followDelay());
+  }
+
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (name) {
+    document.addEventListener(name, function () { lastFollowAt = Date.now(); }, { passive: true });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && followCourseId) {
+      lastFollowAt = Date.now();
+      pollFollow(followCourseId);
+      scheduleFollow(followCourseId);
+    } else if (followTimer) {
+      clearTimeout(followTimer); followTimer = null;
+    }
+  });
+  window.addEventListener('online', function () {
+    if (!document.hidden && followCourseId) pollFollow(followCourseId);
+  });
+
+  function startFollow(courseId) {
+    stopFollow();
+    followCourseId = courseId;
+    lastLiveKey = '';
+    displayedLive = null;
+    followVersion = '';
+    lastFollowAt = Date.now();
+    pollFollow(courseId);
+    loadLessons(courseId);
+    // 一次请求同时拿「投屏 + 讨论区」；内容没变时服务端只回几十字节，不查库。
+    scheduleFollow(courseId);
+  }
+
+  function discSid() {
+    const sidEl = document.getElementById('discSid');
+    return (sidEl ? sidEl.value.trim() : '') ||
+      localStorage.getItem('disc_sid') || localStorage.getItem('dck_sid') || '';
+  }
+
+  /// 学生端唯一的轮询入口。force=true 时忽略版本号强刷（发言/点赞后用）。
+  async function pollFollow(courseId, force) {
+    if (followTimer) { clearTimeout(followTimer); followTimer = null; }
+    try {
+      const sid = discSid();
+      const q = '?v=' + encodeURIComponent(force ? '' : followVersion) +
+        (sid ? '&student_id=' + encodeURIComponent(sid) : '');
+      const d = await CS.api('/api/courses/' + courseId + '/follow' + q);
+      followFailures = 0;
+      lastFollowAt = Date.now();
+      if (d.unchanged) return;
+      followVersion = d.v || '';
+      renderLive(d.live, courseId);
+      renderDisc(d, courseId);
+    } catch (e) {
+      followFailures = Math.min(4, followFailures + 1);
+    } finally {
+      if (followCourseId === courseId && !force) scheduleFollow(courseId);
+    }
+  }
+
+  // ---------------- 讨论区 ----------------
+  /** 学生点“就这题问老师”后挂起的问题上下文，发送成功后清空 */
+  let pendingAsk = null;
+
+  function renderAskQuote() {
+    const box = document.getElementById('askQuote');
+    if (!box) return;
+    if (!pendingAsk) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="aq"><span class="tag">正在提问</span>' +
+      '<span class="qt">' + CS.esc((pendingAsk.question_text || '（未带题干）').slice(0, 120)) + '</span>' +
+      (pendingAsk.student_answer ? '<span class="qa">我的答案：' + CS.esc(pendingAsk.student_answer) + '</span>' : '') +
+      '</div>' +
+      '<button type="button" class="aqx" title="取消这道题">×</button>';
+    const x = box.querySelector('.aqx');
+    if (x) x.onclick = function () { pendingAsk = null; renderAskQuote(); };
+  }
+
+  /** 从错题卡片把小问号带进讨论区 */
+  function askFromQuestion(d) {
+    const box = document.getElementById('discBox');
+    if (!box || box.classList.contains('hidden')) {
+      CS.toast('老师还没开放讨论区，先记下这题，开放后再问');
+      return;
+    }
+    const modal = document.getElementById('modal');
+    if (modal && modal.classList.contains('show')) CS.closeModal(modal);
+    pendingAsk = {
+      material_id: d.mid || '',
+      question_id: d.qid || '',
+      question_text: (d.qtext || '').slice(0, 300),
+      student_answer: (d.ans || '').slice(0, 200)
+    };
+    renderAskQuote();
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const bodyEl = document.getElementById('discBody');
+    if (bodyEl) {
+      bodyEl.value = '';
+      setTimeout(function () { bodyEl.focus(); }, 400);
+    }
+  }
+
+  function discQuoteHtml(m, answerLabel) {
+    if (!m.question_id && !m.question_text) return '';
+    const qt = m.question_text || ('题号 ' + (m.question_id || ''));
+    return '<div class="discq"><span class="tag">错题提问</span>' +
+      '<span class="qt">' + CS.esc(qt) + '</span>' +
+      (m.student_answer ? '<span class="qa">' + answerLabel + '：' + CS.esc(m.student_answer) + '</span>' : '') +
+      '</div>';
+  }
+
+  /** 老师针对某条回复时，把原话引出来，学生才知道老师在答哪一条 */
+  function discReplyQuoteHtml(m, byId) {
+    if (!m.reply_to) return '';
+    const src = byId[m.reply_to];
+    if (!src) return '';
+    return '<div class="discreplyto"><b>回复 ' + CS.esc(src.student_name) + '：</b>' +
+      '<span class="rt">' + CS.esc(src.body) + '</span></div>';
+  }
+
+  function discLikeHtml(m) {
+    return '<div class="dmfoot"><button type="button" class="likebtn' + (m.liked_by_me ? ' on' : '') + '"' +
+      ' data-like="' + m.id + '" data-liked="' + (m.liked_by_me ? '1' : '0') + '">' +
+      '<span class="ico">👍</span><span class="n">' + (m.likes || 0) + '</span></button></div>';
+  }
+
+  /// 讨论区渲染：d = { open, messages, liked }
+  /// liked 是「我赞过的 id 数组」，服务端不再逐条塞 liked_by_me，
+  /// 这样消息本身对所有学生一致，才能整包缓存。
+  function renderDisc(d, courseId) {
+    const box = document.getElementById('discBox');
+    if (!box) return;
+    try {
+      const sidEl = document.getElementById('discSid');
+      const sid = discSid();
+      d = d || {};
+      const hint = document.getElementById('discOpenHint');
+      if (hint) hint.textContent = d.open ? '老师已开放讨论区，可提问和讨论' : '老师尚未开放讨论区，开放后即可发言';
+      if (!d.open) {
+        const listEl = document.getElementById('discList');
+        if (listEl && !listEl.querySelector('.disc-closed')) {
+          listEl.innerHTML = '<div class="empty disc-closed">老师尚未开放讨论区，开放后即可提问和讨论。</div>';
+        }
+        ['discBody', 'btnSendDisc'].forEach(function (id) { const el = document.getElementById(id); if (el) el.disabled = true; });
+        return;
+      }
+      ['discBody', 'btnSendDisc'].forEach(function (id) { const el = document.getElementById(id); if (el) el.disabled = false; });
+      const sname = document.getElementById('discSname');
+      if (sidEl && !sidEl.value) sidEl.value = sid;
+      if (sname && !sname.value) sname.value = localStorage.getItem('disc_sname') || localStorage.getItem('dck_sname') || '';
+      const list = d.messages || [];
+      const likedSet = new Set(d.liked || []);
+      const byId = {};
+      list.forEach(function (m) { m.liked_by_me = likedSet.has(m.id); byId[m.id] = m; });
+      const listHtml = list.length ? list.map(function (m) {
+        return '<div class="discmsg' + (m.is_teacher ? ' mine' : '') + '"><div class="dh"><b>' + CS.esc(m.student_name) + '</b>' +
+          (m.is_teacher ? '<em class="teachbadge">老师</em>' : '') +
+          '<span class="muted">' + CS.fmtTime(m.created_at) + '</span></div>' +
+          discReplyQuoteHtml(m, byId) +
+          discQuoteHtml(m, '我的答案') +
+          '<div class="db">' + CS.esc(m.body) + '</div>' +
+          discLikeHtml(m) + '</div>';
+      }).join('') : '<div class="empty">还没有发言，说点什么吧</div>';
+      const box2 = document.getElementById('discList');
+      if (box2.innerHTML !== listHtml) box2.innerHTML = listHtml;
+    } catch (e) { /* 轮询失败不影响上课 */ }
+  }
+
+  /** 点赞 / 取消：一人一条一票，后端幂等，重复点不会加数字 */
+  async function toggleLike(btn) {
+    if (!curCourse) return;
+    const sidEl = document.getElementById('discSid');
+    const snameEl = document.getElementById('discSname');
+    const sid = (sidEl ? sidEl.value.trim() : '') ||
+      localStorage.getItem('disc_sid') || localStorage.getItem('dck_sid') || '';
+    const sname = (snameEl ? snameEl.value.trim() : '') ||
+      localStorage.getItem('disc_sname') || localStorage.getItem('dck_sname') || '';
+    if (!sid) {
+      CS.toast('先在讨论区填学号，再点赞');
+      if (sidEl) sidEl.focus();
+      return;
+    }
+    if (!sname) {
+      CS.toast('先在讨论区填姓名，再点赞');
+      if (snameEl) snameEl.focus();
+      return;
+    }
+    const id = btn.dataset.like;
+    const next = btn.dataset.liked === '1' ? false : true;
+    btn.disabled = true;
+    try {
+      const r = await CS.post('/api/courses/' + curCourse.id + '/discussion/' + id + '/like', {
+        student_id: sid, student_name: sname, liked: next
+      });
+      btn.dataset.liked = r.liked ? '1' : '0';
+      btn.classList.toggle('on', !!r.liked);
+      const n = btn.querySelector('.n');
+      if (n) n.textContent = String(r.likes);
+    } catch (e) {
+      CS.toast('点赞失败：' + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function sendDiscussion() {
+    if (!curCourse) return;
+    const bodyEl = document.getElementById('discBody');
+    const sidEl = document.getElementById('discSid');
+    const snameEl = document.getElementById('discSname');
+    const body = (bodyEl.value || '').trim();
+    if (!body && !pendingAsk) return;
+    const sid = (sidEl.value || '').trim();
+    const sname = (snameEl.value || '').trim();
+    if (!sid) { CS.toast('请先填学号'); sidEl.focus(); return; }
+    if (!sname) { CS.toast('请先填姓名'); snameEl.focus(); return; }
+    localStorage.setItem('disc_sid', sid);
+    if (sname) localStorage.setItem('disc_sname', sname);
+    const payload = { student_id: sid, student_name: sname, body: body };
+    if (pendingAsk) {
+      payload.material_id = pendingAsk.material_id;
+      payload.question_id = pendingAsk.question_id;
+      payload.question_text = pendingAsk.question_text;
+      payload.student_answer = pendingAsk.student_answer;
+    }
+    try {
+      await CS.post('/api/courses/' + curCourse.id + '/discussion', payload);
+      bodyEl.value = '';
+      pendingAsk = null;
+      renderAskQuote();
+      await pollFollow(curCourse.id, true);
+    } catch (e) { CS.toast('发送失败：' + e.message); }
+  }
+
+  // ---------------- 课时 ----------------
+  async function loadLessons(courseId) {
+    const box = document.getElementById('lessonBox');
+    if (box) box.innerHTML = CS.skeleton(3);
+    try {
+      const data = await CS.api('/api/courses/' + courseId + '/lessons');
+      if (!box || !box.isConnected || !curCourse || curCourse.id !== courseId) return;
+      const lessons = data.lessons || [];
+      const materials = data.materials || [];
+      courseMats = materials;
+      if (!box) return;
+      if (!lessons.length && !materials.length) {
+        box.innerHTML = '<section class="student-study"><div class="studyhead"><div><span class="study-eyebrow">学习工作台</span><h2>课时与课件</h2></div></div><div class="lesson-empty-state">本课程暂时还没有课时或课件。</div></section>';
+        const reader = document.getElementById('studyReader');
+        if (reader && !reader.dataset.materialId) reader.innerHTML = '<div class="study-empty"><strong>暂无学习内容</strong><span>教师添加课件后，会显示在这里。</span></div>';
+        return;
+      }
+      let html = '<section class="student-study"><div class="studyhead"><div><span class="study-eyebrow">学习工作台</span><h2>课时与课件</h2></div><span class="study-total">' + materials.length + ' 份课件</span></div><div class="lessonlist">';
+      lessons.forEach(function (l) {
+        const list = materials.filter(m => (m.lesson_id || '') === l.id);
+        html += '<div class="lessoncard"><div class="ltitle"><span class="lesson-index">' + String(lessons.indexOf(l) + 1).padStart(2, '0') + '</span><span>' + CS.esc(l.title) + '</span></div>' +
+          (l.summary ? '<div class="lesson-summary">' + CS.esc(l.summary) + '</div>' : '') +
+          '<div class="lessonmaterials">' +
+          (list.length ? list.map(matChip).join('') : '<span class="lesson-empty">暂无资料</span>') + '</div></div>';
+      });
+      const loose = materials.filter(m => !m.lesson_id);
+      if (loose.length) {
+        html += '<div class="lessoncard"><div class="ltitle"><span class="lesson-index">+</span><span>课程资料</span></div><div class="lessonmaterials">' +
+          loose.map(matChip).join('') + '</div></div>';
+      }
+      box.innerHTML = html + '</div></section>';
+        const activeId = document.getElementById('studyReader')?.dataset.materialId;
+      if (activeId && materials.some(function (item) { return item.id === activeId; })) {
+        const activeButton = box.querySelector('.lessonchip[data-mat="' + CSS.escape(activeId) + '"]');
+        if (activeButton) {
+          activeButton.classList.add('on');
+          activeButton.setAttribute('aria-current', 'page');
+        }
+      }
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="empty">课时加载失败，刷新页面试试</div>';
+    }
+  }
+
+  /// 课时里的课件名：页面型可点开（下发的是学生版，题目可直接作答）
+  function matChip(m) {
+    if (m.kind === 'page' && m.content) {
+      return '<button class="lessonchip" type="button" data-mat="' + CS.esc(m.id) + '" aria-label="打开课件 ' + CS.esc(m.title) + '">' +
+        '<span class="lessonchip-icon" aria-hidden="true">阅</span><span class="lc-t">' + CS.esc(m.title) + '</span><span class="lessonchip-arrow" aria-hidden="true">›</span></button>';
+    }
+    return '<span class="lessonfile"><span class="lessonchip-icon" aria-hidden="true">资</span><span>' + CS.esc(m.title) + '</span></span>';
+  }
+
+  function openDeckMaterial(mid) {
+    const m = courseMats.filter(function (x) { return x.id === mid; })[0];
+    if (!m) return;
+    const hasQ = /class="dck-q/.test(m.content || '');
+    const host = document.getElementById('studyReader');
+    if (host) {
+      const previous = host.querySelector('.studycontent');
+      if (previous && host.dataset.materialId) answerCache[host.dataset.materialId] = snapshotAnswers(previous);
+      host.innerHTML = '<div class="studyreader-head"><div class="studyreader-title"><span class="study-eyebrow">正在学习</span><h3>' + CS.esc(m.title) + '</h3></div><span class="study-reader-note">' + (hasQ ? '课件中的题目可直接作答' : '阅读课件内容') + '</span></div>' +
+        '<div class="studycontent">' + (hasQ ? deckIdentityBar() : '') + (m.content || '') + '</div>';
+      afterDeckRender(host.querySelector('.studycontent'), curCourse.id, m.id, hasQ);
+      if (m.file && m.file.kind === 'html') markAiCourseFrame(host, curCourse.id, m.id);
+      const content = host.querySelector('.studycontent');
+      if (answerCache[m.id]) restoreAnswers(content, answerCache[m.id]);
+      if (m.file && m.file.kind === 'html') bindStudentFramePager(content, m.id);
+      host.dataset.materialId = m.id;
+      document.querySelectorAll('.lessonchip[data-mat]').forEach(function (btn) {
+        const active = btn.dataset.mat === m.id;
+        btn.classList.toggle('on', active);
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      return;
+    }
+    document.getElementById('modalTitle').textContent = m.title;
+    const dl = document.getElementById('modalDownload');
+    dl.classList.add('hidden');
+    dl.onclick = null;
+    const body = document.getElementById('modalBody');
+    body.innerHTML = '<div style="width:100%;overflow:auto">' +
+      (hasQ ? deckIdentityBar() : '') + (m.content || '') + '</div>';
+    afterDeckRender(body, curCourse.id, m.id, hasQ);
+    if (m.file && m.file.kind === 'html') markAiCourseFrame(body, curCourse.id, m.id);
+    document.getElementById('modal').classList.add('show');
+  }
+
+  function applyStudentLiveStage() {
+    const wrap = document.getElementById('liveBox')?.querySelector('.livewrap');
+    if (!wrap) {
+      document.body.classList.remove('live-stage-lock');
+      return;
+    }
+    const native = document.fullscreenElement === wrap;
+    const on = native || (liveStageForced && !liveStageDismissed);
+    wrap.classList.toggle('student-live-fullscreen', on);
+    document.body.classList.toggle('live-stage-lock', on);
+    const button = document.getElementById('studentLiveFullscreen');
+    if (button) {
+      button.textContent = on ? '退出全屏' : '全屏观看';
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function syncStudentLiveFullscreenButton() {
+    applyStudentLiveStage();
+  }
+
+  async function exitNativeStudentFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    } catch (e) {}
+  }
+
+  async function toggleStudentLiveFullscreen() {
+    const wrap = document.getElementById('liveBox')?.querySelector('.livewrap');
+    if (!wrap) { CS.toast('老师投屏后即可全屏观看'); return; }
+    try {
+      const native = document.fullscreenElement === wrap;
+      const cssOn = wrap.classList.contains('student-live-fullscreen');
+      if (native || cssOn) {
+        if (native) await exitNativeStudentFullscreen();
+        if (liveStageForced) liveStageDismissed = true;
+        applyStudentLiveStage();
+      } else {
+        liveStageDismissed = false;
+        if (document.fullscreenElement) await exitNativeStudentFullscreen();
+        if (wrap.requestFullscreen) {
+          try { await wrap.requestFullscreen(); } catch (e) {}
+        } else if (wrap.webkitRequestFullscreen) {
+          wrap.webkitRequestFullscreen();
+        }
+        const content = wrap.querySelector('.livepage, .livecontent');
+        if (content) content.scrollTop = 0;
+        applyStudentLiveStage();
+      }
+    } catch (e) { CS.toast('无法进入全屏：' + (e.message || '请检查浏览器权限')); }
+  }
+
+  document.addEventListener('fullscreenchange', syncStudentLiveFullscreenButton);
+
+  function renderLive(live, courseId) {
+    {
+      const box = document.getElementById('liveBox');
+      if (!box) return;
+      live = live || null;
+      const previousLive = displayedLive;
+      const previousKey = lastLiveKey;
+      const prevStageForced = liveStageForced;
+      liveStageForced = !!(live && live.stage_fullscreen && live.material);
+      if (liveStageForced && !prevStageForced) liveStageDismissed = false;
+      if (!liveStageForced) {
+        liveStageDismissed = false;
+        if (prevStageForced && document.fullscreenElement) {
+          try {
+            const p = document.exitFullscreen();
+            if (p && p.catch) p.catch(function () {});
+          } catch (e) {}
+        }
+      }
+      const sessionChanged = !!live && (!previousLive || live.session_id !== previousLive.session_id);
+      const followEnabled = !live || live.follow_enabled !== false;
+      // 跟随状态完全由教师决定；学生只能查看，不能解除或恢复。
+      const shouldFollow = followEnabled || sessionChanged || !previousLive;
+
+      if (!live) {
+        if (lastLiveKey) box.innerHTML = '<div class="liveover">老师已下课</div>';
+        displayedLive = null;
+        lastLiveKey = '';
+        applyStudentLiveStage();
+        return;
+      }
+
+      const key = live.session_id + ':' + (live.material_id || '') + ':' +
+        (shouldFollow ? '1' : (previousLive ? previousLive.material_id || '' : '')) + ':' +
+        (followEnabled ? '1' : '0');
+      if (key === lastLiveKey) { applyStudentLiveStage(); return; }
+
+      const targetLive = shouldFollow ? live : previousLive;
+      if (!targetLive) return;
+      // 换课件前先把学生已经填的答案存起来，切回来还能继续。
+      // 不跟随期间继续显示学生原来的课件，不能被教师的新课件覆盖。
+      const oldWrap = box.querySelector('.livewrap');
+      if (oldWrap && previousKey) {
+        const oldMid = previousKey.split(':')[1];
+        if (oldMid) answerCache[oldMid] = snapshotAnswers(oldWrap);
+      }
+      displayedLive = targetLive;
+      lastLiveKey = key;
+      const m = targetLive.material;
+      let inner = '';
+      if (!m) {
+        inner = '<div class="muted">老师正在上课，还没投屏课件……</div>';
+      } else if (m.kind === 'page') {
+        const isDeck = /data-dck-qid|data-dck-submit|class="dck-q/.test(m.content || '');
+        inner = (isDeck ? deckIdentityBar() : '') + '<div class="livepage">' + (m.content || '') + '</div>';
+      } else if (m.file) {
+        const f = m.file;
+        if (f.kind === 'pdf') inner = '<iframe class="liveframe" src="' + f.preview_url + '"></iframe>';
+        else if (f.kind === 'html') inner = '<iframe class="liveframe" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads" src="' + f.preview_url + '"></iframe>';
+        else if (f.kind === 'image') inner = '<img class="liveimg" src="' + f.preview_url + '" alt="">';
+        else if (f.kind === 'video') inner = '<video class="liveframe" src="' + f.preview_url + '" controls autoplay></video>';
+        else inner = '<p>当前课件：<b>' + CS.esc(m.title) + '</b> · <a href="' + f.preview_url + '" target="_blank" rel="noopener">打开</a> · <a href="' + f.download_url + '">下载</a></p>';
+      } else {
+        inner = '<p>当前课件：<b>' + CS.esc(m.title) + '</b></p>';
+      }
+      box.innerHTML = '<div class="livewrap">' +
+        '<div class="livehead"><span class="dot"></span>正在上课 · ' +
+        CS.esc(targetLive.lesson_title || '本课') +
+        (m ? ' · ' + CS.esc(m.title) : '') +
+        (!followEnabled ? ' <span class="muted">· 教师已暂停自动跟随</span>' : '') +
+        '<button class="btn small student-live-fullscreen-btn" id="studentLiveFullscreen" type="button"' +
+        (m ? '' : ' disabled') + '>全屏观看</button></div><div class="livecontent">' + inner + '</div></div>';
+      const currentWrap = box.querySelector('.livewrap');
+      const fullscreenButton = document.getElementById('studentLiveFullscreen');
+      if (fullscreenButton) fullscreenButton.onclick = toggleStudentLiveFullscreen;
+      if (document.fullscreenElement === currentWrap) currentWrap.classList.add('student-live-fullscreen');
+      applyStudentLiveStage();
+      if (m && m.kind === 'page') {
+        const wrap = box.querySelector('.livewrap');
+        if (wrap) afterDeckRender(wrap, courseId, m.id, /class="dck-q/.test(m.content || ''));
+        if (m.file && m.file.kind === 'html') markAiCourseFrame(wrap, courseId, m.id);
+        const liveContent = wrap.querySelector('.livepage');
+        if (m.file && m.file.kind === 'html' && liveContent) bindStudentFramePager(liveContent, m.id);
+      }
+    }
+  }
+
+  // ---------------- 单文件课堂课件平台桥接 ----------------
+  const aiCourseFrames = new WeakMap();
+  const studentFramePagers = new WeakMap();
+  let activeAiCourseFrame = null;
+
+  // AI 五课使用 iframe 内部页；学生端补一套与原生 deck 相同的系统翻页条。
+  function bindStudentFramePager(root, materialId) {
+    const frame = root.querySelector('iframe.liveframe[sandbox]');
+    if (!frame || studentFramePagers.has(root)) return;
+    let nav = root.querySelector('[data-ai-system-pager]');
+    if (!nav) {
+      nav = document.createElement('div');
+      nav.className = 'dck-pagenav dck-pagerfix';
+      nav.setAttribute('data-ai-system-pager', '1');
+      nav.setAttribute('aria-label', '课件翻页');
+      nav.innerHTML = '<button type="button" data-pg="prev">上一页</button>' +
+        '<span class="pgind"><b data-pg-cur>1</b> / <span data-pg-total>1</span></span>' +
+        '<button type="button" data-pg="next">下一页</button>';
+      root.appendChild(nav);
+    }
+    let index = 0;
+    let count = 1;
+    let waiting = false;
+    const prev = nav.querySelector('[data-pg="prev"]');
+    const next = nav.querySelector('[data-pg="next"]');
+    const send = function (action, extra) {
+      waiting = true;
+      frame.contentWindow.postMessage(Object.assign({type: 'ai-course-pager', action: action, materialId: materialId}, extra || {}), '*');
+    };
+    const sync = function () {
+      nav.querySelector('[data-pg-cur]').textContent = index + 1;
+      nav.querySelector('[data-pg-total]').textContent = count;
+      prev.disabled = index <= 0 || waiting;
+      next.disabled = index + 1 >= count || waiting;
+    };
+    prev.onclick = function () { if (index > 0 && !waiting) send('prev'); };
+    next.onclick = function () { if (index + 1 < count && !waiting) send('next'); };
+    const onMessage = function (event) {
+      if (!root.isConnected || !frame.isConnected) {
+        window.removeEventListener('message', onMessage);
+        frame.removeEventListener('load', onLoad);
+        return;
+      }
+      const data = event.data;
+      if (event.source !== frame.contentWindow || !data || data.type !== 'ai-course-pager-state') return;
+      if (data.materialId && data.materialId !== materialId) return;
+      if (event.origin !== location.origin && event.origin !== 'null') return;
+      index = Math.max(0, Number(data.index) || 0);
+      count = Math.max(1, Number(data.count) || 1);
+      waiting = false;
+      sync();
+    };
+    const onLoad = function () { waiting = false; send('state'); };
+    window.addEventListener('message', onMessage);
+    frame.addEventListener('load', onLoad);
+    studentFramePagers.set(root, function () {
+      window.removeEventListener('message', onMessage);
+      frame.removeEventListener('load', onLoad);
+      if (nav.isConnected) nav.remove();
+    });
+    send('state');
+    sync();
+  }
+
+  function currentStudentIdentity() {
+    const account = localStorage.getItem(STU_ACCOUNT_KEY);
+    if (account) {
+      try {
+        const parsed = JSON.parse(account);
+        if (parsed && parsed.user_id) return {id: String(parsed.user_id), name: String(parsed.real_name || '')};
+      } catch (_) { /* 回退到已同步的课件身份 */ }
+    }
+    return {id: localStorage.getItem('dck_sid') || '', name: localStorage.getItem('dck_sname') || ''};
+  }
+  function initAiCourseFrame(frame, state) {
+    const me = currentStudentIdentity();
+    if (!me.id || !me.name) return;
+    state.sent = true;
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    CS.api('/api/courses/' + encodeURIComponent(state.courseId) + '/materials/' + encodeURIComponent(state.materialId) + '/my-answers?student_id=' + encodeURIComponent(me.id))
+      .then(function (d) { return (d && d.answers) || []; })
+      .catch(function () { return []; })
+      .then(function (answers) {
+        if (activeAiCourseFrame !== frame) return;
+        frame.contentWindow.postMessage({type: 'ai-course-init', courseId: state.courseId, materialId: state.materialId,
+          studentId: me.id, studentName: me.name, answers: answers}, '*');
+      });
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || d.type !== 'ai-course-submit' || (e.origin !== location.origin && e.origin !== 'null')) return;
+    const frame = Array.from(document.querySelectorAll('iframe.liveframe')).find(function (candidate) {
+      return candidate.contentWindow === e.source;
+    });
+    if (!frame) return;
+    if (d.type === 'ai-course-api') {
+      const reply = function (ok, body, error) {
+        frame.contentWindow.postMessage({type: 'ai-course-api-result', requestId: d.requestId,
+          ok: ok, body: body || null, error: error || ''}, e.origin === 'null' ? '*' : location.origin);
+      };
+      const path = String(d.path || '');
+      const method = d.method === 'POST' ? 'POST' : 'GET';
+      if (!/^\/api\/courses\/[A-Za-z0-9_-]+\/materials\/[A-Za-z0-9_-]+\/gomoku\/(state|invite|respond|move)$/.test(path)) {
+        reply(false, null, '不允许的课件接口'); return;
+      }
+      const request = method === 'POST' ? CS.post(path, d.body || {}) : CS.api(path);
+      request.then(function (body) { reply(true, body); }).catch(function (err) { reply(false, null, err.message || '请求失败'); });
+      return;
+    }
+    if (d.type !== 'ai-course-submit') return;
+      const reply = function (response) {
+        // 隔离 iframe 是不透明源（origin=null），只能回传 *；requestId 与 e.source 已双重绑定。
+        frame.contentWindow.postMessage({type: 'ai-course-submit-result', requestId: d.requestId, response: response}, e.origin === 'null' ? '*' : location.origin);
+      };
+    window.__AI_COURSE_SUBMIT__(d.payload || {}).then(function (data) {
+      reply({ok: true, status: 200, body: data});
+    }).catch(function (err) {
+      reply({ok: false, status: 0, body: {error: err.message || '平台保存失败'}});
+    });
+  }, false);
+  window.__AI_COURSE_SUBMIT__ = async function (payload) {
+    return CS.post('/api/courses/' + encodeURIComponent(payload.courseId) + '/materials/' + encodeURIComponent(payload.materialId) + '/answers', {
+      student_id: payload.studentId, student_name: payload.studentName, answers: payload.answers
+    });
+  };
+  function markAiCourseFrame(root, courseId, materialId) {
+    const frame = root.querySelector('iframe.liveframe');
+    if (!frame || frame.getAttribute('sandbox') === null) return;
+    const state = {courseId: courseId, materialId: materialId, sent: false, ready: false, timer: null};
+    aiCourseFrames.set(frame, state);
+    activeAiCourseFrame = frame;
+    frame.addEventListener('load', function () {
+      state.sent = false;
+      state.timer = setTimeout(function () { initAiCourseFrame(frame, state); }, 120);
+    });
+  }
+
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || d.type !== 'ai-course-ready' || (e.origin !== location.origin && e.origin !== 'null')) return;
+    for (const [frame, state] of aiCourseFrames) {
+      if (frame.contentWindow !== e.source) continue;
+      state.ready = true;
+      activeAiCourseFrame = frame;
+      if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+      if (!state.sent) initAiCourseFrame(frame, state);
+      return;
+    }
+  }, false);
+
+  // ---------------- 学生版课件作答 ----------------
+  function deckIdentityBar() {
+    const sid = localStorage.getItem('dck_sid') || '';
+    const sname = localStorage.getItem('dck_sname') || '';
+    return '<div class="dckid">' +
+      '<label>学号 <input class="input dck-sid" value="' + CS.esc(sid) + '" placeholder="如 20261001"></label>' +
+      '<label>姓名 <input class="input dck-sname" value="' + CS.esc(sname) + '" placeholder="如 张三"></label>' +
+      '<span class="muted">填一次会记住，老师按学号统计</span></div>';
+  }
+
+  /// 统一收尾：翻页、提交按钮、回填缓存、回显服务器上已提交的作答
+  function afterDeckRender(root, courseId, materialId, hasQ) {
+    normalizeDeckLabs(root);
+    bindDeckPager(root);
+    if (!hasQ) return;
+    bindDeck(root, courseId, materialId);
+    if (answerCache[materialId]) restoreAnswers(root, answerCache[materialId]);
+    fillFromServer(root, courseId, materialId, answerCache[materialId]);
+    attachAiButtons(root, courseId, materialId);
+  }
+
+  // ---- AI 解题分析 ----
+  const AI_SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
+  let aiStatusCache = { at: 0, on: false, model: '' };
+  async function aiEnabled() {
+    const now = Date.now();
+    if (now - aiStatusCache.at < 60000) return aiStatusCache.on;
+    try {
+      const d = await CS.api('/api/ai/status');
+      aiStatusCache = { at: now, on: !!d.enabled, model: d.model || '' };
+    } catch (e) { aiStatusCache = { at: now, on: false, model: '' }; }
+    return aiStatusCache.on;
+  }
+  async function attachAiButtons(root, courseId, materialId) {
+    if (!(await aiEnabled())) return;
+    root.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+      if (q.querySelector('.dck-ai-btn')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dck-ai-btn';
+      btn.innerHTML = AI_SPARK + ' AI 解题分析';
+      btn.title = aiStatusCache.model ? '本校 AI 模型：' + aiStatusCache.model : '获取本题解题思路';
+      btn.onclick = function () { requestAi(q, btn, root, courseId, materialId); };
+      const foot = q.querySelector('.dck-qfoot');
+      if (foot) foot.appendChild(btn); else q.appendChild(btn);
+    });
+  }
+  async function requestAi(q, btn, root, courseId, materialId) {
+    const qid = q.dataset.qid;
+    const snap = snapshotAnswers(root);
+    let raw = snap[qid];
+    if (Array.isArray(raw)) raw = raw.join(',');
+    raw = raw == null ? '' : String(raw);
+    const old = q.querySelector('.dck-ai-box'); if (old) old.remove();
+    const box = document.createElement('div');
+    box.className = 'dck-ai-box';
+    box.innerHTML = '<div class="aihd"><span class="dck-ai-loading"></span> AI 正在分析这道题…</div>';
+    q.appendChild(box);
+    btn.disabled = true;
+    try {
+      const d = await CS.post('/api/courses/' + courseId + '/materials/' + materialId + '/ai-analysis',
+        { qid: qid, answer: raw });
+      box.innerHTML = '<div class="aihd">' + AI_SPARK + ' AI 解题分析</div><div class="dck-ai-content"></div>';
+      box.querySelector('.dck-ai-content').textContent = d.analysis;
+    } catch (e) {
+      box.classList.add('err');
+      box.innerHTML = '<div class="aihd">分析失败</div>' + CS.esc(e.message);
+    } finally { btn.disabled = false; }
+  }
+
+  function deckQuestionValue(q) {
+    const type = q.dataset.type || '';
+    if (type === 'single') {
+      const r = q.querySelector('input[type=radio]:checked');
+      return r ? String(r.value) : '';
+    }
+    if (type === 'multi') {
+      return Array.prototype.map.call(q.querySelectorAll('input[type=checkbox]:checked'), function (c) { return c.value; }).join(',');
+    }
+    if (type === 'fill') {
+      const i = q.querySelector('input[type=text]');
+      return i ? i.value.trim() : '';
+    }
+    if (type === 'qa') {
+      const t = q.querySelector('textarea.dck-qa');
+      return t ? t.value.trim() : '';
+    }
+    return '';
+  }
+
+  /// 每道题下方放独立的“提交答案”，不再用页面底部总提交
+  function ensureQuestionSubmit(root) {
+    root.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+      if (q.querySelector('.dck-qfoot')) return;
+      const foot = document.createElement('div');
+      foot.className = 'dck-qfoot';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dck-qsubmit';
+      btn.textContent = '提交答案';
+      const res = document.createElement('span');
+      res.className = 'dck-qresult';
+      foot.appendChild(btn);
+      foot.appendChild(res);
+      q.appendChild(foot);
+    });
+    const old = root.querySelector('.dck-submit');
+    if (old) old.remove();
+  }
+
+  function bindDeck(wrap, courseId, materialId) {
+    ensureQuestionSubmit(wrap);
+    wrap.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+      const btn = q.querySelector('.dck-qsubmit');
+      if (btn) btn.onclick = function () { submitDeckAnswers(wrap, courseId, materialId, q); };
+    });
+    wrap.addEventListener('input', function () {
+      answerCache[materialId] = snapshotAnswers(wrap);
+    });
+    wrap.addEventListener('change', function () {
+      answerCache[materialId] = snapshotAnswers(wrap);
+    });
+  }
+
+  /// 互动区块延迟加载：只有这一页真的显示出来，才把 data-src 装到 iframe 上，
+  /// 隐藏页不会预先下载（重课件如 Pyodide 尤其需要）。
+  const DECK_LAB_TEXT = { idle: '准备中…', loading: '加载中…', loaded: '已加载', ready: 'Python 已就绪 ✔', error: '加载失败', stuck: '加载失败，可重试' };
+  function paintLabState(f, state) {
+    const wrap = f && f.closest ? f.closest('.dck-code') : null;
+    if (!wrap) return;
+    const chip = wrap.querySelector('.dck-labstate');
+    const btn = wrap.querySelector('.dck-labretry');
+    if (chip) {
+      chip.textContent = DECK_LAB_TEXT[state] || DECK_LAB_TEXT.loading;
+      chip.className = 'dck-labstate lab-' + (state === 'ready' ? 'ready' : (state === 'error' || state === 'stuck') ? 'error' : state === 'loaded' ? 'idle' : 'loading');
+      chip.setAttribute('data-state', state);
+    }
+    if (btn) btn.hidden = !(state === 'error' || state === 'stuck');
+  }
+  function reloadLabFrame(f) {
+    if (!f) return;
+    const src = f.getAttribute('data-src') || f.getAttribute('src') || '';
+    if (!src) return;
+    f.__labState = 'idle';
+    f.setAttribute('src', src + (src.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now());
+    paintLabState(f, 'loading');
+    armLabWatch(f);
+  }
+  function armLabWatch(f) {
+    if (!f || f.__labArmed) return;
+    if (!f.getAttribute('data-src')) return;
+    f.__labArmed = true;
+    f.__labState = f.__labState || 'idle';
+    f.addEventListener('load', function () {
+      if (f.__labState === 'idle') { f.__labState = 'loaded'; paintLabState(f, 'loaded'); }
+    });
+    setTimeout(function () {
+      if (f.__labState === 'idle' && f.isConnected) {
+        const src = f.getAttribute('data-src');
+        f.setAttribute('src', src + (src.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now());
+        paintLabState(f, 'loading');
+        f.__labState = 'loading';
+      }
+    }, 3000);
+    setTimeout(function () {
+      if (f.isConnected && (f.__labState === 'idle' || f.__labState === 'loading')) paintLabState(f, 'stuck');
+    }, 45000);
+  }
+  /// 老内容里没有状态条与 data-src，补齐
+  function normalizeDeckLabs(root) {
+    if (!root) return;
+    const frames = root.querySelectorAll('iframe.dck-codeframe');
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      const src = f.getAttribute('src') || '';
+      if (!f.getAttribute('data-src') && src && src !== 'about:blank') f.setAttribute('data-src', src);
+      const bar = f.parentElement && f.parentElement.querySelector('.dck-codebar');
+      if (bar && !bar.querySelector('.dck-labstate')) {
+        const chip = document.createElement('span');
+        chip.className = 'dck-labstate lab-loading';
+        chip.setAttribute('data-state', 'idle');
+        chip.textContent = DECK_LAB_TEXT.idle;
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'dck-labretry';
+        retry.hidden = true;
+        retry.textContent = '重新加载';
+        const link = bar.querySelector('a');
+        if (link) { bar.insertBefore(chip, link); bar.insertBefore(retry, link); }
+        else { bar.appendChild(chip); bar.appendChild(retry); }
+      }
+    }
+  }
+  if (!window.__dckLabBound) {
+    window.__dckLabBound = true;
+    window.addEventListener('message', function (e) {
+      const d = e.data;
+      if (!d || d.type !== 'dckLab') return;
+      const frames = document.querySelectorAll('iframe.dck-codeframe');
+      for (let i = 0; i < frames.length; i++) {
+        let win = null;
+        try { win = frames[i].contentWindow; } catch (_) { win = null; }
+        if (win && win === e.source) {
+          const f = frames[i];
+          f.__labState = d.status === 'ready' ? 'ready' : d.status === 'error' ? 'error' : 'loading';
+          paintLabState(f, f.__labState);
+          if (d.status === 'ready' && d.height && d.height > 260) {
+            const want = Math.min(2400, Math.round(d.height + 8));
+            const have = parseInt(f.style.height, 10) || 0;
+            if (!have || want > have + 24) f.style.height = want + 'px';
+          }
+          return;
+        }
+      }
+    }, false);
+    document.addEventListener('click', function (ev) {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('.dck-labretry') : null;
+      if (!btn) return;
+      const wrap = btn.closest('.dck-code');
+      if (wrap) reloadLabFrame(wrap.querySelector('iframe.dck-codeframe'));
+    }, false);
+  }
+
+  function activateDeckFrames(pg) {
+    if (!pg) return;
+    const frames = pg.querySelectorAll('iframe[data-src]');
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      const src = f.getAttribute('data-src');
+      if (src && (!f.getAttribute('src') || f.getAttribute('src') === 'about:blank')) {
+        f.setAttribute('src', src);
+      }
+      armLabWatch(f);
+    }
+  }
+
+  function bindDeckPager(root) {
+    const pages = root.querySelectorAll('[data-dck-page]');
+    if (!pages.length) return;
+    let nav = root.querySelector('[data-dck-nav]');
+    // 旧课件保存时没烘焙翻页条（或单页课件）：学生端动态补一个常驻吸底翻页条
+    if (!nav) {
+      nav = document.createElement('div');
+      nav.className = 'dck-pagenav';
+      nav.setAttribute('data-dck-nav', '1');
+      nav.innerHTML = '<button type="button" data-pg="prev">上一页</button>' +
+        '<span class="pgind"><b data-pg-cur>1</b> / ' + pages.length + '</span>' +
+        '<button type="button" data-pg="next">下一页</button>';
+      (root.querySelector('.dck-wrap') || root).appendChild(nav);
+    }
+    nav.classList.add('dck-pagerfix');
+    let idx = 0;
+    let started = false;
+    function syncSubmit() {
+      const box = root.querySelector('.dck-submit');
+      if (!box) return;
+      // 没有题目的封面/过渡页不显示提交区；最后一页保留，方便统一提交
+      const hasQuestion = !!pages[idx].querySelector('.dck-q[data-qid]');
+      box.style.display = (hasQuestion || idx === pages.length - 1) ? '' : 'none';
+    }
+    function show(i) {
+      const target = Math.max(0, Math.min(pages.length - 1, i));
+      const dir = target > idx ? 'next' : 'prev';
+      const changed = target !== idx;
+      idx = target;
+      pages.forEach(function (p, k) { p.hidden = k !== idx; });
+      activateDeckFrames(pages[idx]);
+      syncSubmit();
+      if (started && changed) {
+        const el = pages[idx];
+        el.classList.remove('dck-anim-next', 'dck-anim-prev');
+        void el.offsetWidth;
+        el.classList.add(dir === 'next' ? 'dck-anim-next' : 'dck-anim-prev');
+      }
+      started = true;
+      const curEl = nav.querySelector('[data-pg-cur]');
+      if (curEl) curEl.textContent = String(idx + 1);
+      nav.querySelector('[data-pg="prev"]').disabled = idx === 0;
+      nav.querySelector('[data-pg="next"]').disabled = idx === pages.length - 1;
+    }
+    nav.querySelector('[data-pg="prev"]').onclick = function () { show(idx - 1); };
+    nav.querySelector('[data-pg="next"]').onclick = function () { show(idx + 1); };
+    show(0);
+  }
+
+  /// 把当前填的答案记成快照（切课件/翻页时用）
+  function snapshotAnswers(root) {
+    const out = {};
+    root.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+      const qid = q.dataset.qid;
+      const type = q.dataset.type || '';
+      if (type === 'single') {
+        const r = q.querySelector('input[type=radio]:checked');
+        out[qid] = r ? r.value : '';
+      } else if (type === 'multi') {
+        out[qid] = Array.prototype.map.call(q.querySelectorAll('input[type=checkbox]:checked'), function (c) { return c.value; });
+      } else if (type === 'fill') {
+        const i = q.querySelector('input[type=text]');
+        if (i && i.value) out[qid] = i.value;
+      } else if (type === 'qa') {
+        const t = q.querySelector('textarea.dck-qa');
+        if (t && t.value) out[qid] = t.value;
+      }
+    });
+    return out;
+  }
+
+  function restoreAnswers(root, snap) {
+    if (!snap) return;
+    root.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+      const qid = q.dataset.qid;
+      const v = snap[qid];
+      if (v == null) return;
+      const type = q.dataset.type || '';
+      if (type === 'single') {
+        q.querySelectorAll('input[type=radio]').forEach(function (radio) { radio.checked = false; });
+        if (v === '') return;
+        const r = q.querySelector('input[type=radio][value="' + v + '"]');
+        if (r) r.checked = true;
+      } else if (type === 'multi') {
+        (Array.isArray(v) ? v : [v]).forEach(function (x) {
+          const c = q.querySelector('input[type=checkbox][value="' + x + '"]');
+          if (c) c.checked = true;
+        });
+      } else if (type === 'fill') {
+        const i = q.querySelector('input[type=text]');
+        if (i) i.value = v;
+      } else if (type === 'qa') {
+        const t = q.querySelector('textarea.dck-qa');
+        if (t) t.value = v;
+      }
+    });
+  }
+
+  /// 复习场景：把服务器上自己上次的作答回显出来（只查自己，不含标准答案）
+  async function fillFromServer(root, courseId, materialId, cached) {
+    const sid = (localStorage.getItem('dck_sid') || '').trim();
+    if (!sid) return;
+    const edited = new Set();
+    const trackEdit = function (event) {
+      const question = event.target.closest('.dck-q[data-qid]');
+      if (question) edited.add(question.dataset.qid);
+    };
+    root.addEventListener('input', trackEdit);
+    root.addEventListener('change', trackEdit);
+    const sname = (localStorage.getItem('dck_sname') || '').trim();
+    try {
+      const d = await CS.api('/api/courses/' + courseId + '/materials/' + materialId +
+        '/my-answers?student_id=' + encodeURIComponent(sid) +
+        '&student_name=' + encodeURIComponent(sname));
+      const list = d.answers || [];
+      if (!list.length) return;
+      const snap = {};
+      list.forEach(function (a) {
+        if (a.value) snap[a.qid] = /^[,\d]+$/.test(a.value) && a.value.indexOf(',') >= 0
+          ? a.value.split(',') : a.value;
+      });
+      if (!root.isConnected || (localStorage.getItem('dck_sid') || '').trim() !== sid ||
+          (localStorage.getItem('dck_sname') || '').trim() !== sname) return;
+      const sidInput = root.querySelector('.dck-sid');
+      const nameInput = root.querySelector('.dck-sname');
+      if ((sidInput && sidInput.value.trim() !== sid) || (nameInput && nameInput.value.trim() !== sname)) return;
+      // 按题合并：本地缓存（包括清空操作）和请求期间的编辑均优先于历史作答。
+      const eligible = list.filter(function (answer) {
+        return !edited.has(answer.qid) && !Object.prototype.hasOwnProperty.call(cached || {}, answer.qid);
+      });
+      const restored = {};
+      eligible.forEach(function (answer) {
+        if (Object.prototype.hasOwnProperty.call(snap, answer.qid)) restored[answer.qid] = snap[answer.qid];
+      });
+      restoreAnswers(root, restored);
+      eligible.forEach(function (answer) {
+        const question = Array.from(root.querySelectorAll('.dck-q[data-qid]')).find(function (q) { return q.dataset.qid === answer.qid; });
+        if (question) paintDeckResult(question, answer, false);
+      });
+    } catch (e) { /* 回显失败不影响作答 */ }
+    finally {
+      root.removeEventListener('input', trackEdit);
+      root.removeEventListener('change', trackEdit);
+    }
+  }
+
+  /// 答对/答错反馈卡片：与教师预览使用同一套 DOM 结构
+  function deckMarkHtml(correct, fresh) {
+    const icon = correct ? '✓' : '×';
+    let title, sub;
+    if (correct) {
+      title = fresh ? '回答正确！' : '上次答对了';
+      sub = fresh ? '已记录本题作答 · 继续保持' : '可以重做再提交';
+    } else {
+      title = fresh ? '再想想' : '上次没答对';
+      sub = '修改答案后可以重新提交';
+    }
+    return '<span class="dck-markicon">' + icon + '</span><span class="dck-marktext"><b>' +
+      title + '</b><small>' + sub + '</small></span>';
+  }
+  /// 逐题着色 + 答对弹跳动画：选中的选项答对绿底弹一下，答错红底
+  function paintDeckResult(q, r, fresh) {
+    q.querySelectorAll('.dck-opt,.dck-fill').forEach(function (el) { el.classList.remove('dck-ok', 'dck-bad'); });
+    q.classList.remove('dck-right', 'dck-wrong', 'dck-pop');
+    let tag = q.querySelector('.dck-mark');
+    if (!r) { if (tag) tag.remove(); return; }
+    q.classList.add(r.correct ? 'dck-right' : 'dck-wrong');
+    const type = q.dataset.type || '';
+    if (type === 'single' || type === 'multi') {
+      q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').forEach(function (c) {
+        const lab = c.closest('label');
+        if (lab) lab.classList.add(r.correct ? 'dck-ok' : 'dck-bad');
+      });
+    } else if (type === 'fill') {
+      const inp = q.querySelector('input[type=text]');
+      if (inp && inp.value.trim()) inp.classList.add(r.correct ? 'dck-ok' : 'dck-bad');
+    } else if (type === 'qa') {
+      const ta = q.querySelector('textarea.dck-qa');
+      if (ta && ta.value.trim()) ta.classList.add(r.correct ? 'dck-ok' : 'dck-bad');
+    }
+    if (r.correct) { void q.offsetWidth; q.classList.add('dck-pop'); }
+    // 动效规则12：只有本次提交答对才轻震 12ms（与反馈动画同帧），答错不震；桌面端无 vibrate 时为无操作
+    if (fresh && r.correct && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    if (!tag) {
+      tag = document.createElement('p');
+      tag.className = 'dck-mark';
+      const foot = q.querySelector('.dck-qfoot');
+      if (foot) q.insertBefore(tag, foot); else q.appendChild(tag);
+    }
+    tag.innerHTML = deckMarkHtml(r.correct, fresh);
+  }
+
+  function updateAskEntry(q, r, materialId) {
+    const qid = q.dataset.qid;
+    let ask = q.querySelector('.dck-askbtn');
+    const needAsk = !r || !r.correct;
+    if (!needAsk) { if (ask) ask.remove(); return; }
+    if (!ask) {
+      ask = document.createElement('button');
+      ask.type = 'button';
+      ask.className = 'dck-askbtn';
+      const foot = q.querySelector('.dck-qfoot');
+      if (foot) q.insertBefore(ask, foot); else q.appendChild(ask);
+    }
+    ask.textContent = r ? '就这题问老师' : '这题不会，问老师';
+    ask.onclick = function () {
+      const qt = q.querySelector('.dck-qtext');
+      askFromQuestion({
+        mid: materialId,
+        qid: qid,
+        qtext: qt ? qt.textContent.replace(/\s*\*\s*$/, '').trim() : '',
+        ans: deckAnswerLabel(q)
+      });
+    };
+  }
+
+  function markResult(wrap, results) {
+    const resByQ = {};
+    results.forEach(function (r) { resByQ[r.qid] = r; });
+    wrap.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+      paintDeckResult(q, resByQ[q.dataset.qid], false);
+    });
+  }
+
+  /** 把学生这次填的答案还原成可读文字（单选还原选项文字，不显示下标） */
+  function deckAnswerLabel(q) {
+    const type = q.dataset.type || '';
+    if (type === 'single') {
+      const r = q.querySelector('input[type=radio]:checked');
+      const lab = r ? r.closest('label') : null;
+      return r ? (lab ? lab.textContent.trim() : '选项 ' + (Number(r.value) + 1)) : '（未选）';
+    }
+    if (type === 'multi') {
+      const vals = Array.prototype.map.call(q.querySelectorAll('input[type=checkbox]:checked'), function (c) {
+        const lab = c.closest('label');
+        return lab ? lab.textContent.trim() : '选项 ' + (Number(c.value) + 1);
+      });
+      return vals.length ? vals.join('、') : '（未选）';
+    }
+    if (type === 'fill') {
+      const inp = q.querySelector('input[type=text]');
+      const v = inp ? inp.value.trim() : '';
+      return v || '（空着没填）';
+    }
+    return '';
+  }
+
+  async function submitDeckAnswers(wrap, courseId, materialId, targetQ) {
+    const sidEl = wrap.querySelector('.dck-sid');
+    const snameEl = wrap.querySelector('.dck-sname');
+    const sid = sidEl ? sidEl.value.trim() : '';
+    const sname = snameEl ? snameEl.value.trim() : '';
+    if (!sid) { CS.toast('请先填学号'); if (sidEl) sidEl.focus(); return; }
+    if (!sname) { CS.toast('请先填姓名'); if (snameEl) snameEl.focus(); return; }
+    localStorage.setItem('dck_sid', sid);
+    localStorage.setItem('dck_sname', sname);
+
+    const qs = targetQ ? [targetQ] : Array.from(wrap.querySelectorAll('.dck-q[data-qid]'));
+    const answers = qs.map(function (q) {
+      return { qid: q.dataset.qid, value: deckQuestionValue(q) };
+    }).filter(function (a) { return a.value; });
+    if (!answers.length) {
+      CS.toast(targetQ ? '这题还没作答，先选/填答案' : '这份课件里没有有效作答');
+      return;
+    }
+
+    const btn = targetQ ? targetQ.querySelector('.dck-qsubmit') : wrap.querySelector('[data-dck-submit]');
+    if (btn) { btn.disabled = true; btn.textContent = '提交中……'; }
+    try {
+      const res = await CS.post('/api/courses/' + courseId + '/materials/' + materialId + '/answers', {
+        student_id: sid, student_name: sname, answers: answers
+      });
+      const results = res.results || [];
+      if (targetQ) {
+        const r = results[0] || null;
+        paintDeckResult(targetQ, r, true);
+        updateAskEntry(targetQ, r, materialId);
+        const qres = targetQ.querySelector('.dck-qresult');
+        if (qres) {
+          qres.className = 'dck-qresult ' + (r && r.correct ? 'ok' : 'bad');
+          qres.textContent = r && r.correct ? '已提交 · 回答正确' : '已提交 · 再想想，修改后可重交';
+        }
+      } else {
+        const okCount = results.filter(function (r) { return r.correct; }).length;
+        const totalQ = wrap.querySelectorAll('.dck-q[data-qid]').length;
+        const skipped = Math.max(0, totalQ - results.length);
+        const out = wrap.querySelector('.dck-result');
+        if (out) out.textContent = '已提交 · 答对 ' + okCount + ' / ' + results.length + ' 题' +
+          (skipped ? '（另有 ' + skipped + ' 题空着没填）' : '') + '，可以再次提交覆盖';
+        const resByQ = {};
+        results.forEach(function (r) { resByQ[r.qid] = r; });
+        wrap.querySelectorAll('.dck-q[data-qid]').forEach(function (q) {
+          const r = resByQ[q.dataset.qid];
+          paintDeckResult(q, r, true);
+          updateAskEntry(q, r, materialId);
+        });
+      }
+      if (btn) { btn.disabled = false; btn.textContent = '提交答案'; }
+      answerCache[materialId] = snapshotAnswers(wrap);
+    } catch (e) {
+      CS.toast('提交失败：' + e.message);
+      if (btn) { btn.disabled = false; btn.textContent = '提交答案'; }
+    }
+  }
+
+  // 事件委托：预览与进课都走这里。预览本身就是链接（带 href），即使 JS 没跑也能新标签页打开，
+  // JS 正常时优先在页内弹窗里看。
+  app.addEventListener('click', function (e) {
+    const pLink = e.target.closest('[data-p]');
+    if (pLink && curCourse && curCourse.files) {
+      const f = curCourse.files[+pLink.dataset.p];
+      if (f) { e.preventDefault(); openPreview(f); return; }
+    }
+    const idBtn = e.target.closest('[data-id]');
+    if (idBtn) { location.hash = '#/course/' + idBtn.dataset.id; return; }
+    const matBtn = e.target.closest('[data-mat]');
+    if (matBtn) { openDeckMaterial(matBtn.dataset.mat); return; }
+  });
+
+  function openPreview(f) {
+    const body = document.getElementById('modalBody');
+    document.getElementById('modalTitle').textContent = f.name;
+    const dl = document.getElementById('modalDownload');
+    dl.classList.remove('hidden');
+    dl.onclick = function () { location.href = f.download_url; };
+    body.innerHTML = '';
+    if (f.kind === 'pdf') body.innerHTML = '<iframe src="' + f.preview_url + '"></iframe>';
+    else if (f.kind === 'html') body.innerHTML = '<iframe sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads" src="' + f.preview_url + '"></iframe>';
+    else if (f.kind === 'image') body.innerHTML = '<img src="' + f.preview_url + '" alt="">';
+    else if (f.kind === 'video') body.innerHTML = '<video src="' + f.preview_url + '" controls autoplay></video>';
+    else if (f.kind === 'text') {
+      const pre = document.createElement('pre');
+      pre.textContent = '读取中……';
+      body.appendChild(pre);
+      fetch(f.preview_url).then(r => r.text()).then(t => pre.textContent = t)
+        .catch(() => pre.textContent = '读取失败，请下载后查看。');
+    } else {
+      body.innerHTML = '<div class="unsupported">这个格式不能在线预览，请点右上角下载。</div>';
+    }
+    document.getElementById('modal').classList.add('show');
+  }
+
+function closeModal() {
+  CS.closeModal(document.getElementById('modal'));
+  document.getElementById('modalBody').innerHTML = '';
+  }
+
+  document.getElementById('modalClose').onclick = closeModal;
+  document.getElementById('modal').onclick = function (e) {
+    if (e.target.id === 'modal') closeModal();
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('modal').classList.contains('show')) closeModal();
+  });
+
+  // ---------------- 编程练习（平台原生题库） ----------------
+  const PROG_TERMINAL = { AC: 1, WA: 1, TLE: 1, MLE: 1, RE: 1, CE: 1 };
+  const PROG_STATUS_TEXT = {
+    QUEUED: '排队中', RUNNING: '评测中', AC: '通过', WA: '答案错误',
+    TLE: '超时', MLE: '内存超限', RE: '运行错误', CE: '编译错误'
+  };
+  const PROG_LANG_TEXT = { cpp: 'C++', c: 'C', java: 'Java', python: 'Python' };
+  const PROG_STUDENT_LANGS = ['cpp', 'c', 'python'];
+  const PROG_STARTER = {
+    cpp: '#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}\n',
+    c: '#include <stdio.h>\n\nint main(void) {\n    \n    return 0;\n}\n',
+    java: 'public class Main {\n    public static void main(String[] args) {\n        \n    }\n}\n',
+    python: ''
+  };
+  let progPollTimer = null;
+  let progPollGeneration = 0;
+  let progActiveSubmissionId = null;
+  let progPollWaiting = false;
+  let progPollInFlight = false;
+  let progContext = null;
+
+  function stopProgPoll() {
+    progPollGeneration += 1;
+    progActiveSubmissionId = null;
+    progPollWaiting = false;
+    progPollInFlight = false;
+    if (progPollTimer) { clearTimeout(progPollTimer); progPollTimer = null; }
+  }
+  function resetProgUiForAccount() {
+    stopProgPoll();
+    progContext = null;
+    const box = document.getElementById('progResult');
+    if (box) box.innerHTML = '<p class="muted">提交后可在这里查看评测结果。</p>';
+    const code = document.getElementById('progCode');
+    if (code) code.value = '';
+  }
+  function progLang(k) { return PROG_LANG_TEXT[k] || k || '代码'; }
+  function progLangOptions(problem) {
+    const langs = PROG_STUDENT_LANGS.slice();
+    const def = String((problem && problem.language_key) || '').toLowerCase();
+    if (def && PROG_LANG_TEXT[def] && langs.indexOf(def) === -1) langs.unshift(def);
+    return langs;
+  }
+  function progStatus(s) { return PROG_STATUS_TEXT[s] || s || '未知'; }
+  // 本机草稿/提交现场按「学校 + 学号」隔离，换学生登录不串草稿、不串提交结果。
+  function progIdentityPart() {
+    let acc = {};
+    try { acc = JSON.parse(localStorage.getItem(STU_ACCOUNT_KEY) || '{}') || {}; } catch (e) { acc = {}; }
+    const uid = String(acc.user_id || localStorage.getItem('dck_sid') || '').trim();
+    if (!uid) return 'anon';
+    const school = String(acc.school || '').trim();
+    return encodeURIComponent(school) + ':' + encodeURIComponent(uid);
+  }
+  function progStorePrefix() { return 'v2|' + progIdentityPart() + '|'; }
+  function progDraftKey(problemId, lang) {
+    return 'prog_draft|' + progStorePrefix() + encodeURIComponent(String(problemId)) + '|' +
+      encodeURIComponent(String(lang || ''));
+  }
+  function progLangKey(courseId, problemId) {
+    return 'prog_lang|' + progStorePrefix() + encodeURIComponent(String(courseId || '')) + '|' +
+      encodeURIComponent(String(problemId));
+  }
+  function progLastKey(courseId, problemId) {
+    return 'prog_last|' + progStorePrefix() + encodeURIComponent(String(courseId || '')) + '|' +
+      encodeURIComponent(String(problemId));
+  }
+  function trimProgSubmission(sub) {
+    return {
+      submission_id: sub.submission_id,
+      problem_id: sub.problem_id,
+      course_id: sub.course_id,
+      language_key: sub.language_key,
+      status: sub.status,
+      score: sub.score,
+      total: sub.total,
+      compile_log: sub.compile_log ? String(sub.compile_log).slice(0, 2000) : null,
+      cases: (sub.cases || []).slice(0, 64).map(function (c) {
+        return {
+          case_no: c.case_no, status: c.status, exec_time_ms: c.exec_time_ms,
+          exec_memory_kb: c.exec_memory_kb, score: c.score
+        };
+      })
+    };
+  }
+  function writeProgLast(courseId, problemId, sub) {
+    if (!courseId || !problemId || !sub || !sub.submission_id) return;
+    try {
+      localStorage.setItem(progLastKey(courseId, problemId), JSON.stringify({
+        saved_at: Date.now(), submission: trimProgSubmission(sub)
+      }));
+    } catch (e) { /* 存储配额不足时不影响判题结果展示 */ }
+  }
+  function readProgLast(courseId, problemId) {
+    if (!courseId || !problemId) return null;
+    try {
+      const rec = JSON.parse(localStorage.getItem(progLastKey(courseId, problemId)) || 'null');
+      if (!rec || !rec.submission || !rec.submission.submission_id) return null;
+      return rec;
+    } catch (e) { return null; }
+  }
+  function clearProgLast(courseId, problemId) {
+    if (!courseId || !problemId) return;
+    try { localStorage.removeItem(progLastKey(courseId, problemId)); } catch (e) {}
+  }
+
+  async function renderProgramming(courseId) {
+    stopProgPoll();
+    progContext = null;
+    app.innerHTML = CS.skeleton(4);
+    if (courseId && courses.length === 0) {
+      try { const list = await CS.api('/api/courses'); courses = list.courses || []; } catch (e) { /* 随后按单课接口核验 */ }
+    }
+    if (courseId) {
+      let selectedCourse = courses.find(function (course) { return String(course.id) === String(courseId); });
+      if (!selectedCourse) {
+        try {
+          const courseData = await CS.api('/api/courses/' + encodeURIComponent(courseId));
+          selectedCourse = courseData.course || courseData;
+          if (selectedCourse && selectedCourse.id) courses.push(selectedCourse);
+        } catch (e) { /* 后续列表加载显示课程不可用 */ }
+      }
+      if (!selectedCourse || subjectOf(selectedCourse) !== '信息技术') {
+        stopProgPoll();
+        syncStudentNav('', 'courses', false);
+        app.innerHTML = '<div class="panel"><div class="empty empty-rich"><b>本课程不开放编程练习</b>' +
+          '<span>编程平台仅适用于信息技术学科课程。</span><a class="btn" href="#/">返回课程列表</a></div></div>';
+        return;
+      }
+    }
+    let items = [];
+    let courseError = '';
+    try {
+      const data = await CS.api('/api/student/programming/problems');
+      items = data.items || [];
+    } catch (e) {
+      const hint = e.status === 403
+        ? '当前账号还没有由管理员绑定到班级名册，暂时不能进入编程练习。'
+        : (e.message || '加载失败，请稍后再试');
+      app.innerHTML = '<div class="panel"><div class="empty empty-rich"><b>无法加载编程题</b><span>' +
+        CS.esc(hint) + '</span></div></div>';
+      return;
+    }
+    // 编程练习归入课程：必须先选定课程，且只显示分配到该课程的题目。
+    if (!courseId) {
+      syncStudentNav('', 'courses', false);
+      app.innerHTML = '<div class="panel"><div class="empty empty-rich"><b>请先选择课程</b>' +
+        '<span>编程练习按课程开放，进入对应课程后即可看到该课程的题目。</span>' +
+        '<a class="btn" href="#/">返回课程列表</a></div></div>';
+      return;
+    }
+    if (!courses.length) {
+      try { const d = await CS.api('/api/courses'); courses = d.courses || []; } catch (e) { /* 课程名仅用于展示 */ }
+    }
+    const course = courses.filter(function (x) { return String(x.id) === String(courseId); })[0];
+    if (!course) courseError = '课程不存在，或你已不在该课程中。';
+    items = items.filter(function (p) { return String(p.course_id || '') === String(courseId); });
+    const cards = items.map(function (p) {
+      const href = '#/programming/' + encodeURIComponent(p.problem_id) + '/' + encodeURIComponent(courseId);
+      return '<a class="prog-card-link" href="' + href + '">' +
+        '<div class="prog-card-top"><span class="prog-diff d' + CS.esc(String(p.difficulty)) + '">难度 ' +
+          CS.esc(String(p.difficulty)) + '</span><span class="prog-lang">' + CS.esc(PROG_STUDENT_LANGS.map(progLang).join(' / ')) + '</span></div>' +
+        '<b class="prog-card-title">' + CS.esc(p.title) + '</b>' +
+        '<div class="prog-card-meta"><span>' + CS.esc(String(p.time_limit_ms)) + ' ms</span>' +
+          '<span>' + CS.esc(String(p.memory_limit_mb)) + ' MB</span></div></a>';
+    }).join('');
+    syncStudentNav(courseId, 'programming', true);
+    app.innerHTML = courseHero(course, 'programming') +
+      (courseError ? '<div class="panel"><div class="empty empty-rich"><b>无法打开课程练习</b><span>' +
+        CS.esc(courseError) + '</span><a class="btn" href="#/">返回课程列表</a></div></div>' :
+      '<div class="prog-grid">' + (cards ||
+        '<div class="empty empty-rich" style="grid-column:1/-1"><b>本课程还没有编程题</b>' +
+        '<span>老师把题目分配到这门课程后，会显示在这里</span></div>') + '</div>');
+  }
+
+  async function renderProblem(problemId, courseId) {
+    stopProgPoll();
+    progContext = null;
+    app.innerHTML = CS.skeleton(4);
+    let problem = null;
+    let listError = '';
+    try {
+      const data = await CS.api('/api/student/programming/problems');
+      problem = (data.items || []).filter(function (x) {
+        return String(x.problem_id) === String(problemId);
+      })[0] || null;
+    } catch (e) {
+      listError = e.status === 403
+        ? '当前账号还没有绑定班级名册，无法进入编程练习。'
+        : (e.message || '加载失败');
+    }
+    if (!problem) {
+      const backHref = courseId ? '#/programming/' + encodeURIComponent(courseId) : '#/';
+      app.innerHTML = '<div class="panel"><div class="empty empty-rich"><b>无法打开这道题</b><span>' +
+        CS.esc(listError || '题目未分配给你，或已被老师下架。') + '</span>' +
+        '<a class="btn" href="' + backHref + '">返回题目列表</a></div></div>';
+      return;
+    }
+    if (!courseId || String(problem.course_id || '') !== String(courseId)) {
+      app.innerHTML = '<div class="panel"><div class="empty empty-rich"><b>课程与题目不匹配</b>' +
+        '<span>请从所属课程的编程练习入口重新进入。</span>' +
+        '<a class="btn" href="#/">返回课程列表</a></div></div>';
+      return;
+    }
+    const cid = courseId;
+    let samples = [];
+    try {
+      const d = await CS.api('/api/student/programming/problems/' +
+        encodeURIComponent(problem.problem_id) + '/samples');
+      samples = d.samples || [];
+    } catch (e) { /* 没有公开样例也可以作答 */ }
+
+    const samplesHtml = samples.length
+      ? samples.map(function (s, i) {
+          return '<div class="prog-sample"><div class="prog-sample-head">样例 ' + (i + 1) + '</div>' +
+            '<div class="prog-sample-body"><div><span class="prog-k">输入</span><pre>' + CS.esc(s.input) + '</pre></div>' +
+            '<div><span class="prog-k">输出</span><pre>' + CS.esc(s.expected_output) + '</pre></div></div></div>';
+        }).join('')
+      : '<p class="muted">这道题没有公开样例，请按题目描述自行推导。</p>';
+
+    const langOptions = progLangOptions(problem);
+    let chosenLang = langOptions.indexOf(problem.language_key) >= 0
+      ? problem.language_key : langOptions[0];
+    try {
+      const savedLang = localStorage.getItem(progLangKey(cid, problem.problem_id));
+      if (savedLang && langOptions.indexOf(savedLang) >= 0) chosenLang = savedLang;
+    } catch (e) { /* 隐私模式下 localStorage 不可用则用默认语言 */ }
+
+    syncStudentNav(courseId, 'programming', true);
+    app.innerHTML = '<section class="student-course-hero prog-hero"><div class="sch-main">' +
+      '<a class="backlink" href="#/programming/' + encodeURIComponent(cid) + '">← 返回本课程题目</a>' +
+        '<div class="sch-meta"><em class="subjtag" id="progHeroLang">' + CS.esc(progLang(chosenLang)) +
+          '</em><span class="sch-eyebrow">编程练习</span></div>' +
+        '<h1 class="sch-title">' + CS.esc(problem.title) + '</h1>' +
+        '<p class="sch-sub">时间限制 ' + CS.esc(String(problem.time_limit_ms)) + ' ms · 内存限制 ' +
+          CS.esc(String(problem.memory_limit_mb)) + ' MB</p>' +
+      '</div></section>' +
+      '<div class="prog-layout">' +
+        '<div class="prog-main">' +
+          '<article class="prog-panel"><h2>题目描述</h2>' +
+            (problem.description
+              ? '<pre class="prog-text">' + CS.esc(problem.description) + '</pre>'
+              : '<p class="muted">老师没有填写题目描述。</p>') +
+          '</article>' +
+          '<section class="prog-panel"><h2>样例</h2>' + samplesHtml + '</section>' +
+        '</div>' +
+        '<aside class="prog-side">' +
+          '<div class="prog-panel prog-editor">' +
+            '<div class="prog-editor-head">' +
+              '<div class="prog-lang-tabs" id="progLangTabs" role="tablist" aria-label="选择编程语言">' +
+                langOptions.map(function (k) {
+                  return '<button class="prog-lang-tab' + (k === chosenLang ? ' on' : '') +
+                    '" type="button" role="tab" aria-selected="' + (k === chosenLang ? 'true' : 'false') +
+                    '" data-lang="' + CS.esc(k) + '">' + CS.esc(progLang(k)) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button class="btn small gray" type="button" id="progReset">恢复模板</button></div>' +
+            '<textarea id="progCode" class="prog-code" spellcheck="false" autocomplete="off" aria-label="代码编辑器"></textarea>' +
+            '<div class="prog-editor-foot"><span class="muted">草稿保存在本机浏览器</span>' +
+              '<div class="prog-foot-actions">' +
+                '<button class="dck-ai-btn prog-ai-btn" type="button" id="progAiBtn" hidden>' + AI_SPARK + ' AI 分析</button>' +
+                '<button class="btn" type="button" id="progSubmit">提交评测</button>' +
+              '</div></div>' +
+          '</div>' +
+          '<div class="prog-panel prog-result" id="progResult" aria-live="polite">' +
+            '<p class="muted">提交后可在这里查看评测结果。</p></div>' +
+          '<div class="dck-ai-box prog-ai-box" id="progAiBox" hidden></div>' +
+        '</aside>' +
+      '</div>';
+
+    const ta = document.getElementById('progCode');
+    progContext = { courseId: String(cid), problemId: String(problem.problem_id) };
+    try { localStorage.setItem(progLangKey(cid, problem.problem_id), chosenLang); } catch (e) {}
+    const draftFor = function (lang) {
+      const key = progDraftKey(problem.problem_id, lang);
+      const saved = localStorage.getItem(key);
+      return saved !== null ? saved : (PROG_STARTER[lang] || '');
+    };
+    const syncLangUi = function () {
+      document.querySelectorAll('#progLangTabs [data-lang]').forEach(function (b) {
+        const active = b.dataset.lang === chosenLang;
+        b.classList.toggle('on', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const heroTag = document.getElementById('progHeroLang');
+      if (heroTag) heroTag.textContent = progLang(chosenLang);
+    };
+    ta.value = draftFor(chosenLang);
+    ta.addEventListener('input', function () {
+      localStorage.setItem(progDraftKey(problem.problem_id, chosenLang), ta.value);
+    });
+    document.querySelectorAll('#progLangTabs [data-lang]').forEach(function (btn) {
+      btn.onclick = function () {
+        const next = btn.dataset.lang;
+        if (!next || next === chosenLang) return;
+        localStorage.setItem(progDraftKey(problem.problem_id, chosenLang), ta.value);
+        chosenLang = next;
+        ta.value = draftFor(chosenLang);
+        try { localStorage.setItem(progLangKey(cid, problem.problem_id), chosenLang); } catch (e) {}
+        syncLangUi();
+        ta.focus();
+      };
+    });
+    document.getElementById('progReset').onclick = function () {
+      ta.value = PROG_STARTER[chosenLang] || '';
+      localStorage.setItem(progDraftKey(problem.problem_id, chosenLang), ta.value);
+      ta.focus();
+    };
+    document.getElementById('progSubmit').onclick = function () {
+      submitProgram(problem, cid, ta.value, chosenLang, this);
+    };
+    (function bindProgAi() {
+      const aiBtn = document.getElementById('progAiBtn');
+      if (!aiBtn) return;
+      aiEnabled().then(function (on) {
+        if (!on || !document.body.contains(aiBtn)) return;
+        aiBtn.hidden = false;
+        aiBtn.title = aiStatusCache.model ? '本校 AI 模型：' + aiStatusCache.model : '获取本题解题思路与代码建议';
+        aiBtn.onclick = function () {
+          requestProgAi(problem, cid, chosenLang, ta.value, aiBtn);
+        };
+      });
+    })();
+    // 刷新或重新进入题目：恢复本人上次提交现场，立即补查服务端最新状态。
+    (function restoreProgSite() {
+      const rec = readProgLast(cid, problem.problem_id);
+      if (!rec) return;
+      renderProgResult(rec.submission);
+      const id = rec.submission.submission_id;
+      if (!id) return;
+      progActiveSubmissionId = id;
+      refreshSubmission(id, 0, null);
+    })();
+  }
+
+  async function submitProgram(problem, courseId, code, language, btn) {
+    const source = String(code || '').trim();
+    if (!source) { CS.toast('请先写代码再提交'); return; }
+    if (!courseId) { CS.toast('缺少课程信息，请从题目列表重新进入'); return; }
+    stopProgPoll();
+    btn.disabled = true;
+    renderProgResult({ status: 'QUEUED', score: 0, total: 0, cases: [], compile_log: null, submission_id: 0 }, true);
+    try {
+      const res = await CS.post('/api/student/programming/submissions', {
+        problem_id: problem.problem_id,
+        course_id: courseId,
+        request_key: 'stu-' + problem.problem_id + '-' + Date.now() + '-' +
+          Math.random().toString(36).slice(2, 8),
+        language_key: language || problem.language_key,
+        source_code: source
+      });
+      renderProgResult(res.submission);
+      pollSubmission(res.submission.submission_id, 0);
+    } catch (e) {
+      renderProgResult(null);
+      CS.toast('提交失败：' + (e.message || '请稍后再试'));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function requestProgAi(problem, courseId, language, code, btn) {
+    const box = document.getElementById('progAiBox');
+    if (!box) return;
+    box.hidden = false;
+    box.classList.remove('err');
+    box.innerHTML = '<div class="aihd"><span class="dck-ai-loading"></span> AI 正在分析这道编程题…</div>';
+    btn.disabled = true;
+    try {
+      const d = await CS.post('/api/student/programming/problems/' + encodeURIComponent(problem.problem_id) + '/ai-analysis', {
+        course_id: String(courseId),
+        language_key: language || problem.language_key,
+        source_code: String(code || '')
+      });
+      if (!d.analysis) throw new Error('AI 没有返回分析内容');
+      box.innerHTML = '<div class="aihd">' + AI_SPARK + ' AI 编程分析</div><div class="dck-ai-content"></div>';
+      box.querySelector('.dck-ai-content').textContent = d.analysis;
+    } catch (e) {
+      box.classList.add('err');
+      box.innerHTML = '<div class="aihd">分析失败</div>' + CS.esc(e.message || '请稍后再试');
+    } finally { btn.disabled = false; }
+  }
+
+  function showProgPollWait(id, message) {
+    const note = document.querySelector('#progResult .prog-poll-note');
+    if (!note) return;
+    note.innerHTML = CS.esc(message) +
+      ' <button class="btn small gray" type="button" id="progPollRefresh">手动刷新结果</button>';
+    const btn = document.getElementById('progPollRefresh');
+    if (btn) btn.onclick = function () { refreshSubmission(id, 0, btn); };
+  }
+
+  async function refreshSubmission(id, tries, btn) {
+    if (!id || progPollInFlight || document.hidden) return;
+    const generation = progPollGeneration;
+    progPollInFlight = true;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await CS.api('/api/student/programming/submissions/' + encodeURIComponent(id));
+      if (generation !== progPollGeneration) return;
+      progPollWaiting = false;
+      renderProgResult(res.submission);
+      if (PROG_TERMINAL[res.submission.status]) {
+        progActiveSubmissionId = null;
+      } else {
+        pollSubmission(id, tries + 1);
+      }
+    } catch (e) {
+      if (generation !== progPollGeneration) return;
+      if (e.status === 404) {
+        if (progContext && progActiveSubmissionId === id) {
+          clearProgLast(progContext.courseId, progContext.problemId);
+        }
+        progActiveSubmissionId = null;
+        showProgPollWait(id, '没有找到这次提交，请返回题目后重新提交。');
+      } else {
+        pollSubmission(id, tries + 1);
+      }
+    } finally {
+      if (generation === progPollGeneration) progPollInFlight = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function pollSubmission(id, tries) {
+    if (!id) return;
+    progActiveSubmissionId = id;
+    if (progPollTimer) { clearTimeout(progPollTimer); progPollTimer = null; }
+    if (document.hidden) return;
+    if (tries > 12) {
+      progPollWaiting = true;
+      showProgPollWait(id, '自动刷新已暂停，判题可能仍在进行；可手动查询，或切回本页自动补查。');
+      return;
+    }
+    const delay = Math.min(10000, 1500 * Math.pow(2, tries));
+    progPollTimer = setTimeout(function () {
+      progPollTimer = null;
+      refreshSubmission(id, tries, null);
+    }, delay);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (progPollTimer) { clearTimeout(progPollTimer); progPollTimer = null; }
+      return;
+    }
+    // 后台期间不消耗轮询次数；回到页面立即补查，慢任务不会永远停在“评测中”。
+    if (progActiveSubmissionId && !progPollInFlight) {
+      refreshSubmission(progActiveSubmissionId, 0, null);
+    }
+  });
+
+  function renderProgResult(sub, pending) {
+    const box = document.getElementById('progResult');
+    if (sub && sub.submission_id && progContext) {
+      writeProgLast(progContext.courseId, progContext.problemId, sub);
+    }
+    if (!box) return;
+    if (!sub) {
+      box.innerHTML = '<p class="muted">提交后可在这里查看评测结果。</p>';
+      return;
+    }
+    const rows = (sub.cases || []).map(function (c) {
+      return '<tr><td>#' + (Number(c.case_no) + 1) + '</td><td>' + CS.esc(progStatus(c.status)) +
+        '</td><td>' + CS.esc(String(c.exec_time_ms)) + ' ms</td><td>' +
+        CS.esc(String(Math.round((c.exec_memory_kb || 0) / 1024))) + ' MB</td><td>' +
+        CS.esc(String(c.score)) + '</td></tr>';
+    }).join('');
+    const log = sub.compile_log
+      ? '<details class="prog-log"' + (sub.status === 'CE' ? ' open' : '') +
+        '><summary>编译 / 运行信息</summary><pre>' + CS.esc(sub.compile_log) + '</pre></details>'
+      : '';
+    const scoreLine = sub.total
+      ? '<span class="prog-score">' + CS.esc(String(sub.score)) + ' / ' + CS.esc(String(sub.total)) + '</span>'
+      : '';
+    const note = pending
+      ? '<p class="muted prog-poll-note">已提交，正在排队…</p>'
+      : (!PROG_TERMINAL[sub.status] ? '<p class="muted prog-poll-note">评测进行中，稍候自动刷新…</p>' : '');
+    box.innerHTML =
+      '<div class="prog-result-head"><b>最近一次提交</b>' +
+        '<span class="prog-badge prog-' + CS.esc(String(sub.status || '').toLowerCase()) + '">' +
+        CS.esc(progStatus(sub.status)) + '</span>' + scoreLine + '</div>' + note + log +
+      (rows ? '<table class="prog-cases"><thead><tr><th>用例</th><th>状态</th><th>耗时</th><th>内存</th><th>得分</th></tr></thead><tbody>' +
+        rows + '</tbody></table>' : '');
+  }
+
+  // ---------------- 错题本（学生端） ----------------
+  // 数据来源：课件/考试判错由服务端自动入本（source=deck/exam），学生自主录入（source=manual）。
+  // 登录学生只看到本人错题；移除只标记 removed，不物理删除。
+  const WB_TYPE_LABEL = { single: '单选', multi: '多选', fill: '填空', qa: '问答', manual: '自录' };
+  const WB_SOURCE_LABEL = { deck: '课件', exam: '考试', manual: '自录' };
+  let wbItems = [];
+  let wbCourses = [];
+
+  function wbCardHtml(it) {
+    const opts = Array.isArray(it.options) ? it.options : [];
+    const optHtml = opts.length
+      ? '<ol class="wbopts">' + opts.map(function (o, i) {
+          const raw = String(o == null ? '' : o);
+          // 录入时学生常自己写了「A. …」，已有选项标号就不重复加
+          const keyed = /^\s*[A-H][\.、．\):：]/.test(raw);
+          return '<li>' + (keyed ? '' : '<span class="wboptkey">' + String.fromCharCode(65 + i) + '.</span> ') + CS.esc(raw) + '</li>';
+        }).join('') + '</ol>'
+      : '';
+    const mine = String(it.my_answer || '').trim();
+    const correct = String(it.correct_answer || '').trim();
+    const exp = String(it.explanation || '').trim();
+    return '<article class="wbcard" data-wb-id="' + CS.esc(String(it.id)) + '">' +
+      '<div class="wbcard-head">' +
+        '<span class="wbchip wbchip-' + CS.esc(it.source || 'manual') + '">' + CS.esc(WB_SOURCE_LABEL[it.source] || '错题') + '</span>' +
+        (it.q_type && it.q_type !== 'manual' ? '<span class="wbchip wbchip-type">' + CS.esc(WB_TYPE_LABEL[it.q_type] || '题目') + '</span>' : '') +
+        '<span class="wbdate">' + CS.esc(CS.fmtTime(it.created_at)) + '</span>' +
+        '<button type="button" class="dck-ai-btn wb-ai-btn" data-wb-ai="' + CS.esc(String(it.id)) + '" hidden>' + AI_SPARK + ' AI 讲解</button>' +
+        '<button type="button" class="btn small gray wb-remove" data-wb-del="' + CS.esc(String(it.id)) + '">移除</button>' +
+      '</div>' +
+      '<div class="wbstem">' + CS.esc(it.stem || '') + '</div>' + optHtml +
+      '<div class="wbans">' +
+        '<span class="wbans-item wbans-mine"><i>我的答案</i><b>' + (mine ? CS.esc(mine) : '未作答') + '</b></span>' +
+        '<span class="wbans-item wbans-ok"><i>正确答案</i><b>' + (correct ? CS.esc(correct) : '—') + '</b></span>' +
+      '</div>' +
+      (exp ? '<div class="wbexp"><i>解析</i><span>' + CS.esc(exp) + '</span></div>' : '') +
+      '<div class="dck-ai-box wb-ai-box" data-wb-ai-box hidden></div>' +
+    '</article>';
+  }
+
+  function wbGroupsHtml(items) {
+    const byKey = {};
+    const order = [];
+    items.forEach(function (it) {
+      const k = it.course_id ? String(it.course_id) : '';
+      if (!byKey[k]) { byKey[k] = []; order.push(k); }
+      byKey[k].push(it);
+    });
+    // 分组顺序：按课程列表顺序，列表外的课程其次，未关联课程放最后
+    function rank(k) {
+      if (!k) return 99999;
+      const i = wbCourses.findIndex(function (x) { return String(x.id) === k; });
+      return i < 0 ? 90000 : i;
+    }
+    order.sort(function (a, b) { return rank(a) - rank(b) || a.localeCompare(b); });
+    return order.map(function (k) {
+      const course = k ? wbCourses.find(function (x) { return String(x.id) === k; }) : null;
+      const list = byKey[k];
+      const title = k ? (course && course.title ? course.title : '其他课程') : '未关联课程';
+      return '<section class="wbgroup">' +
+        '<div class="wbgroup-head"><h3>' + CS.esc(title) + '</h3><span class="muted">' + list.length + ' 题</span></div>' +
+        '<div class="wblist">' + list.map(wbCardHtml).join('') + '</div>' +
+      '</section>';
+    }).join('');
+  }
+
+  async function loadWrongBook() {
+    const box = document.getElementById('wbList');
+    if (!box) return;
+    try {
+      const res = await Promise.all([
+        CS.api('/api/wrong-questions'),
+        CS.api('/api/courses').catch(function () { return { courses: [] }; })
+      ]);
+      wbItems = (res[0] && res[0].items) || [];
+      wbCourses = (res[1] && res[1].courses) || [];
+    } catch (e) {
+      box.innerHTML = '<div class="empty">加载失败：' + CS.esc((e && e.message) || '请稍后重试') + '</div>';
+      return;
+    }
+    const auto = wbItems.filter(function (x) { return x.source !== 'manual'; }).length;
+    const sum = document.getElementById('wbSummary');
+    if (sum) sum.textContent = '共 ' + wbItems.length + ' 题 · 自动收录 ' + auto + ' · 自主录入 ' + (wbItems.length - auto);
+    if (!wbItems.length) {
+      box.innerHTML = '<div class="empty empty-rich"><b>错题本还是空的</b>' +
+        '<span>课件和考试里做错的题会自动收进来；也可以点右上角“录入错题”自己记一道。</span></div>';
+      return;
+    }
+    box.innerHTML = wbGroupsHtml(wbItems);
+    aiEnabled().then(function (on) {
+      if (!on) return;
+      box.querySelectorAll('[data-wb-ai]').forEach(function (b) {
+        b.hidden = false;
+        b.title = aiStatusCache.model ? '本校 AI 模型：' + aiStatusCache.model : '让 AI 讲解这道错题';
+      });
+    });
+  }
+
+  async function requestWrongAi(btn, item) {
+    const card = btn.closest('.wbcard');
+    const box = card && card.querySelector('[data-wb-ai-box]');
+    if (!box) return;
+    box.hidden = false;
+    box.classList.remove('err');
+    box.innerHTML = '<div class="aihd"><span class="dck-ai-loading"></span> AI 正在讲解这道错题…</div>';
+    btn.disabled = true;
+    try {
+      const d = await CS.post('/api/wrong-questions/' + encodeURIComponent(String(item.id)) + '/ai-analysis', {});
+      if (!d.analysis) throw new Error('AI 没有返回讲解内容');
+      box.innerHTML = '<div class="aihd">' + AI_SPARK + ' AI 错题讲解</div><div class="dck-ai-content"></div>';
+      box.querySelector('.dck-ai-content').textContent = d.analysis;
+    } catch (e) {
+      box.classList.add('err');
+      box.innerHTML = '<div class="aihd">讲解失败</div>' + CS.esc((e && e.message) || '请稍后再试');
+    } finally { btn.disabled = false; }
+  }
+
+  async function openWrongAdd() {
+    let courseList = wbCourses;
+    if (!courseList.length) {
+      try {
+        const r = await CS.api('/api/courses');
+        courseList = (r && r.courses) || [];
+        wbCourses = courseList;
+      } catch (e) { courseList = []; }
+    }
+    const opts = '<option value="">不关联课程</option>' + courseList.map(function (c) {
+      return '<option value="' + CS.esc(c.id) + '">' + CS.esc(c.title || c.id) + '</option>';
+    }).join('');
+    await CS._dlg(
+      '<div class="head"><span class="t">录入错题</span></div>' +
+      '<div class="pad wbform">' +
+        '<div class="field"><label for="wbCourse">所属课程（选填）</label><select class="input" id="wbCourse">' + opts + '</select></div>' +
+        '<div class="field"><label for="wbStem">题干</label><textarea class="textarea" id="wbStem" rows="3" maxlength="8000" placeholder="把做错的题目抄在这里" data-autofocus></textarea></div>' +
+        '<div class="field"><label for="wbOpts">选项（选填，每行一个，最多 8 个）</label><textarea class="textarea" id="wbOpts" rows="3" maxlength="4000" placeholder="A. ……&#10;B. ……"></textarea></div>' +
+        '<div class="wbform-row">' +
+          '<div class="field"><label for="wbCorrect">正确答案（选填）</label><input class="input" id="wbCorrect" maxlength="4000" placeholder="如：B 或 4"></div>' +
+          '<div class="field"><label for="wbMine">我的答案（选填）</label><input class="input" id="wbMine" maxlength="4000" placeholder="当时选错的答案"></div>' +
+        '</div>' +
+        '<div class="field"><label for="wbExp">解析 / 易错点（选填）</label><textarea class="textarea" id="wbExp" rows="2" maxlength="4000"></textarea></div>' +
+        '<p class="pwdmsg" id="wbFormErr" role="alert"></p>' +
+        '<div class="dlg-actions"><button type="button" class="btn gray" id="wbCancel">取消</button>' +
+        '<button type="button" class="btn" id="wbSave">保存到错题本</button></div>' +
+      '</div>',
+      function (mask, close) {
+        const errEl = mask.querySelector('#wbFormErr');
+        const saveBtn = mask.querySelector('#wbSave');
+        mask.querySelector('#wbCancel').onclick = function () { close(null); };
+        saveBtn.onclick = async function () {
+          const stemEl = mask.querySelector('#wbStem');
+          const stem = stemEl.value.trim();
+          if (!stem) { errEl.textContent = '请先填写题干'; stemEl.focus(); return; }
+          const options = mask.querySelector('#wbOpts').value.split('\n')
+            .map(function (s) { return s.trim(); }).filter(Boolean);
+          if (options.length > 8) { errEl.textContent = '选项最多 8 个'; return; }
+          saveBtn.disabled = true;
+          errEl.textContent = '';
+          try {
+            await CS.post('/api/wrong-questions', {
+              course_id: mask.querySelector('#wbCourse').value || null,
+              stem: stem,
+              options: options,
+              correct_answer: mask.querySelector('#wbCorrect').value.trim(),
+              my_answer: mask.querySelector('#wbMine').value.trim(),
+              explanation: mask.querySelector('#wbExp').value.trim()
+            });
+            close(true);
+            CS.toast('已加入错题本');
+            if (location.hash === '#/wrongbook') await loadWrongBook();
+          } catch (e) {
+            saveBtn.disabled = false;
+            errEl.textContent = (e && e.message) || '保存失败，请稍后重试';
+          }
+        };
+      }
+    );
+  }
+
+  async function renderWrongBook() {
+    curCourse = null;
+    syncStudentNav('', 'wrongbook');
+    document.title = '错题本 · 课程中心';
+    app.innerHTML = '<div class="panel wbpanel">' +
+      '<div class="trendhead wbhead"><h2>我的错题本</h2>' +
+        '<div class="wbhead-ops"><span class="muted" id="wbSummary">加载中…</span>' +
+        '<button type="button" class="btn small" id="wbAddBtn">＋ 录入错题</button></div>' +
+      '</div>' +
+      '<div id="wbList">' + CS.skeleton(4) + '</div>' +
+    '</div>';
+    document.getElementById('wbAddBtn').onclick = openWrongAdd;
+    const listBox = document.getElementById('wbList');
+    listBox.onclick = async function (ev) {
+      const aiBtn = ev.target.closest('[data-wb-ai]');
+      if (aiBtn) {
+        const item = wbItems.find(function (x) { return String(x.id) === String(aiBtn.dataset.wbAi); });
+        if (item) requestWrongAi(aiBtn, item);
+        return;
+      }
+      const btn = ev.target.closest('[data-wb-del]');
+      if (!btn) return;
+      const ok = await CS.confirm({ title: '移除错题', body: '从错题本移除这道题？移除后不再显示。', okText: '移除', danger: true });
+      if (!ok) return;
+      btn.disabled = true;
+      try {
+        await CS.del('/api/wrong-questions/' + encodeURIComponent(btn.dataset.wbDel));
+        CS.toast('已移除');
+        await loadWrongBook();
+      } catch (e) {
+        btn.disabled = false;
+        CS.toast('移除失败：' + ((e && e.message) || '请稍后重试'));
+      }
+    };
+    await loadWrongBook();
+  }
+
+  // ---------------- 我的成绩（学生端，读成绩台账 /api/my-grades） ----------------
+  function gradePct(r) {
+    if (r == null || isNaN(Number(r))) return '—';
+    return (Number(r) * 100).toFixed(1) + '%';
+  }
+
+  async function renderMyGrades() {
+    curCourse = null;
+    syncStudentNav('', 'grades');
+    document.title = '我的成绩 · 课程中心';
+    app.innerHTML = '<div class="panel wbpanel gpanel">' +
+      '<div class="trendhead"><h2>我的成绩</h2><span class="muted">在线考试自动记入 · 线下成绩由老师导入</span></div>' +
+      '<div id="gradeList">' + CS.skeleton(3) + '</div>' +
+    '</div>';
+    const box = document.getElementById('gradeList');
+    let data;
+    try {
+      data = await CS.api('/api/my-grades');
+    } catch (e) {
+      box.innerHTML = '<div class="empty">加载失败：' + CS.esc((e && e.message) || '请稍后重试') + '</div>';
+      return;
+    }
+    const items = (data && data.items) || [];
+    if (!items.length) {
+      box.innerHTML = '<div class="empty empty-rich"><b>还没有成绩记录</b>' +
+        '<span>完成在线考试后，成绩和名次会自动出现在这里。</span></div>';
+      return;
+    }
+    box.innerHTML = '<div class="gradelist">' + items.map(function (g) {
+      const prog = g.progress || 'first';
+      let deltaTxt = '首次记录';
+      if (prog === 'up') deltaTxt = '进步 +' + gradePct(g.delta);
+      else if (prog === 'down') deltaTxt = '退步 ' + gradePct(g.delta);
+      else if (prog === 'flat') deltaTxt = '持平';
+      return '<article class="gcard">' +
+        '<div class="gcard-head"><b>' + CS.esc(g.exam_name || '考试') + '</b>' +
+          (g.subject ? '<span class="gchip">' + CS.esc(g.subject) + '</span>' : '') +
+          '<span class="muted">' + CS.esc(g.exam_date || '') + (g.source === 'online' ? ' · 在线' : ' · 线下') + '</span>' +
+        '</div>' +
+        '<div class="gcard-body">' +
+          '<div class="gstat"><span>得分</span><b>' + CS.esc(String(g.score == null ? '—' : g.score)) + ' / ' + CS.esc(String(g.full_score == null ? '—' : g.full_score)) + '</b></div>' +
+          '<div class="gstat"><span>得分率</span><b>' + gradePct(g.score_rate) + '</b></div>' +
+          '<div class="gstat"><span>班级名次</span><b>' + (g.class_rank == null ? '—' : CS.esc(String(g.class_rank)) + ' / ' + CS.esc(String(g.class_total))) + '</b></div>' +
+          '<div class="gstat"><span>全校名次</span><b>' + (g.school_rank == null ? '—' : CS.esc(String(g.school_rank)) + ' / ' + CS.esc(String(g.school_total))) + '</b></div>' +
+          '<div class="gstat gstat-prog gprog-' + CS.esc(prog) + '"><span>较上次</span><b>' + CS.esc(deltaTxt) + '</b></div>' +
+        '</div>' +
+        (g.class_name ? '<div class="muted gcard-foot">' + CS.esc(g.class_name) + '</div>' : '') +
+      '</article>';
+    }).join('') + '</div>';
+  }
+
+  async function route() {
+    stopFollow();
+    stopProgPoll();
+    if (location.hash === '#/wrongbook') {
+      await renderWrongBook();
+      return;
+    }
+    if (location.hash === '#/grades') {
+      await renderMyGrades();
+      return;
+    }
+    const pcm = location.hash.match(/^#\/programming\/([A-Za-z0-9_-]+)$/);
+    if (pcm) {
+      await renderProgramming(pcm[1]);
+      return;
+    }
+    const pm = location.hash.match(/^#\/programming\/(\d+)\/([A-Za-z0-9_-]+)$/);
+    if (pm) {
+      await renderProblem(pm[1], pm[2]);
+      return;
+    }
+    if (location.hash === '#/programming' || location.hash === '#/programming/') {
+      // 旧的全站编程入口已收归课程：不再聚合展示全部题目。
+      await renderProgramming('');
+      return;
+    }
+    const m = location.hash.match(/^#\/course\/([A-Za-z0-9_-]+)(?:\/(exams|discussion|trend|resources))?$/);
+    if (m) {
+      app.innerHTML = CS.skeleton(4);
+      try {
+        const c = await CS.api('/api/courses/' + m[1]);
+        renderCourse(c, m[2] || 'lessons');
+        return;
+      } catch (e) { CS.toast('课程不存在'); }
+    }
+    app.innerHTML = CS.skeleton(3);
+    try {
+      const data = await CS.api('/api/courses');
+      courses = data.courses || [];
+      document.getElementById('who').textContent = '共 ' + courses.length + ' 门课';
+    } catch (e) { CS.toast('加载失败：' + e.message); }
+    renderHome();
+  }
+
+  // 侧栏收起：学生端只保留主侧栏一个按钮，同一个按钮点击切换收起/展开，状态存本地。
+  (function () {
+    var KEY_MAIN = 'cs_student_sidebar_collapsed';
+    function syncBtn(btn, collapsed) {
+      if (!btn) return;
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      btn.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏');
+      btn.title = collapsed ? '展开侧栏' : '收起侧栏';
+      var s = btn.querySelector('span');
+      if (s) s.textContent = collapsed ? '\u203a' : '\u2039';
+    }
+    var lastMain = null;
+    function apply(animateWhich) {
+      var mainOn = localStorage.getItem(KEY_MAIN) === '1';
+      // 清掉旧版本遗留的课时栏收起状态，避免 body 上残留 lesson-collapsed 影响版面
+      try { localStorage.removeItem('cs_student_lesson_collapsed'); } catch (e) {}
+      document.body.classList.toggle('sidebar-collapsed', mainOn);
+      document.body.classList.remove('lesson-collapsed');
+      var sideBtn = document.getElementById('btnStuSideToggle');
+      var handles = document.getElementById('stuSideHandles');
+      var sideEl = document.querySelector('.student-sidebar');
+      var visible = !!(sideEl && !sideEl.classList.contains('hidden'));
+      if (handles) handles.classList.toggle('hidden', !visible);
+      if (sideBtn) sideBtn.classList.toggle('hidden', !visible);
+      syncBtn(sideBtn, mainOn);
+      var firstRun = lastMain === null;
+      var mainChanged = !firstRun && mainOn !== lastMain;
+      lastMain = mainOn;
+      if (window.CS && typeof CS.sideSpring === 'function' && !firstRun) {
+        if (animateWhich === 'main' && mainChanged) {
+          CS.sideSpring(
+            sideEl,
+            document.querySelector('.student-workspace > main'),
+            mainOn,
+            (sideBtn && sideBtn.querySelector('span')) || sideBtn
+          );
+        }
+      }
+    }
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('#btnStuSideToggle');
+      if (!btn) return;
+      var next = localStorage.getItem(KEY_MAIN) !== '1';
+      localStorage.setItem(KEY_MAIN, next ? '1' : '0');
+      apply('main');
+    });
+    apply();
+    window.addEventListener('hashchange', function () { setTimeout(function () { apply(); }, 0); });
+    // 课程页/功能页异步渲染或登录态刷新后，同步手柄显隐与箭头。
+    var stuAppEl = document.getElementById('app');
+    if (stuAppEl && window.MutationObserver) {
+      new MutationObserver(function () { apply(); }).observe(stuAppEl, { childList: true });
+    }
+    var sideEl = document.querySelector('.student-sidebar');
+    if (sideEl && window.MutationObserver) {
+      new MutationObserver(function () { apply(); }).observe(sideEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    window.__stuSideApply = apply;
+  })();
+
+  window.addEventListener('hashchange', route);
+  (async function boot() {
+    await loadStuAccount();
+    route();
+    setInterval(function () { if (!document.hidden) loadStuAccount(true); }, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && stuToken()) loadStuAccount(true);
+    });
+  })();
+})();
+</script>
+</body>
+</html>

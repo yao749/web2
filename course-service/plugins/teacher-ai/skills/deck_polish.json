@@ -1,0 +1,8 @@
+{
+  "id": "deck.polish",
+  "name": "润色当前页",
+  "description": "不改变知识点，只把当前页改写得更短、更清楚、更适合投屏。",
+  "kind": "prompt",
+  "system": "你是课件文字编辑。只输出 JSON，不要输出 Markdown 代码围栏。保持原意和题目答案不变，只优化表达。",
+  "template": "【课程】{{course_title}}\n【课节】{{lesson_title}}\n【当前页】{{page_title}}\n【教师需求】{{brief}}\n【当前页内容】\n{{deck_json}}\n\n只输出一个 JSON 对象：\n{\"summary\":\"润色说明\",\"blocks\":[{\"type\":\"title\",\"text\":\"...\"},{\"type\":\"text\",\"text\":\"...\"}]}\n\n要求：3-6 个块；保留原有知识点和题目答案；删掉重复和口语化废话；长段落拆短；标题不超过 20 字。"
+}

@@ -1,0 +1,130 @@
+# 平台原生编排：MySQL + Redis（可选课程缓存）+ course-service + Nginx。
+# judge-worker 仍在专用评测机原生运行，默认消费 MySQL 原生队列。
+name: web2
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 deploy/.env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DB:-web2}
+      MYSQL_USER: ${MYSQL_USER:-web2}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 deploy/.env 中设置 MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # 2 GiB 轻量服务器：关闭 performance_schema 并限制缓冲池/连接数，避免 OOM。
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=150
+      - --table-open-cache=400
+      - --log-error-verbosity=2
+      # 慢查询日志：阈值 1 秒，写入 mysql.slow_log 表（只读权限可查）；先观测真实慢 SQL 再补索引。
+      - --slow-query-log=ON
+      - --long-query-time=1
+      - --log-output=TABLE
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 空卷首次初始化先导入历史基线，再按 manifest 顺序执行完整增量链。
+      # 已有卷不会重复执行；存量库仍须用 migrate.py 审计、备份和审批。
+      - ./init-db.sh:/docker-entrypoint-initdb.d/00-init-db.sh:ro
+      - ../sql/schema.sql:/baseline/schema.sql:ro
+      - ../course-service/migrations:/migrations:ro
+    # 仅绑定本机回环：宿主机原生 judge-worker 用 127.0.0.1 连接，不随 MySQL 容器 IP 变化断开。
+    ports:
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    # 平台原生判题不依赖 Redis；仅用于可选课程版本协调。
+    profiles: ["cache"]
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 deploy/.env 中设置 REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  course-service:
+    build:
+      context: ..
+      dockerfile: course-service/Dockerfile
+      target: runtime
+    image: web2-course-service:latest
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      BIND: 0.0.0.0:9000
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DB: ${MYSQL_DB:-web2}
+      MYSQL_USER: ${MYSQL_USER:-web2}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 deploy/.env 中设置 MYSQL_PASSWORD}
+      JWT_SECRET: ${COURSE_JWT_SECRET:?请在 deploy/.env 中设置 COURSE_JWT_SECRET}
+      TRUST_PROXY: "true"
+      # 登录 IP 白名单：学校/教室出口公网 IP 或 CIDR（逗号/空格分隔），可无限次重试且不受 IP 失败封禁
+      LOGIN_IP_WHITELIST: ${LOGIN_IP_WHITELIST:-}
+      LOGIN_IP_WHITELIST_FILE: ${LOGIN_IP_WHITELIST_FILE:-}
+      PLATFORM_INTERNAL_KEY: ${PLATFORM_INTERNAL_KEY:?请在 deploy/.env 中设置 PLATFORM_INTERNAL_KEY}
+      REQUIRE_STUDENT_LOGIN: ${REQUIRE_STUDENT_LOGIN:-true}
+      TLS_ENABLED: "false"
+      STATIC_DIR: /app/static
+      UPLOAD_ROOT: /data/course-uploads
+      UPLOAD_TEMP_DIR: /data/course-upload-temp
+      CACHE_REDIS_URL: ${COURSE_CACHE_REDIS_URL:-}
+      # 邮箱验证码：不配置 SMTP_HOST 则拒绝发信；远程发信必须启用 TLS（465 隐式 TLS / 587 STARTTLS）
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - course-uploads:/data/course-uploads
+      - course-upload-temp:/data/course-upload-temp
+    expose:
+      - "9000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/nginx/Dockerfile
+      target: runtime
+    image: web2-web:latest
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      - course-service
+    ports:
+      - "${HTTP_PORT:-9005}:80"
+
+volumes:
+  mysql-data:
+  redis-data:
+  course-uploads:
+  course-upload-temp:

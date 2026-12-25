@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>第三课 · 机器怎么识别图片（数织示例）</title>
+<style>
+  :root{
+    --bg:#f5f7f6; --card:#ffffff; --ink:#1c2422; --muted:#6b7a76;
+    --green:#1a7f37; --green-soft:#e6f4ea; --blue:#2563eb; --blue-soft:#e8effd;
+    --line:#e3e8e6; --amber:#b45309; --amber-soft:#fdf9f0; --red:#b42318;
+    --radius:16px; --shadow:0 1px 2px rgba(20,30,25,.05),0 8px 24px rgba(20,30,25,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.65;font-size:15px}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px 80px}
+  header.hero{padding:44px 0 10px}
+  .kicker{display:inline-block;background:var(--green-soft);color:var(--green);font-weight:600;
+    padding:4px 12px;border-radius:999px;font-size:12.5px;letter-spacing:.4px}
+  h1{font-size:32px;line-height:1.25;margin:14px 0 8px;font-weight:800}
+  .sub{color:var(--muted);font-size:15px;max-width:760px}
+  nav.toc{position:sticky;top:0;z-index:40;background:rgba(245,247,246,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);margin:18px -20px 26px;padding:10px 20px;display:flex;gap:6px;flex-wrap:wrap}
+  nav.toc a{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 11px;border-radius:999px;white-space:nowrap}
+  nav.toc a:hover{background:var(--green-soft);color:var(--green)}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:26px 26px 24px;margin:0 0 22px}
+  h2{font-size:20px;margin:0 0 6px;font-weight:700;display:flex;align-items:center;gap:10px}
+  h2 .no{flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:var(--green);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+  .lead{color:var(--muted);margin:0 0 16px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .panel{background:#fafcfb;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .panel h3{margin:0 0 8px;font-size:13.5px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+  pre.code{background:#0f1713;color:#d7e4dc;border-radius:10px;padding:12px 14px;font-size:12.5px;
+    overflow:auto;margin:10px 0 0;font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;line-height:1.55}
+  pre.code .c{color:#7f958a}
+  .out{background:var(--blue-soft);border:1px solid #cfdcfb;color:#1e3a8a;border-radius:10px;
+    padding:10px 12px;font-size:13px;margin-top:10px;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace}
+  button.btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:9px 16px;
+    font-size:13.5px;font-weight:600;cursor:pointer}
+  button.btn:hover{filter:brightness(1.06)}
+  button.btn.ghost{background:#fff;color:var(--green);border:1px solid var(--green)}
+  button.btn.blue{background:var(--blue)}
+  button.btn:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .tag{display:inline-block;background:var(--green-soft);color:var(--green);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600}
+  .tag.blue{background:var(--blue-soft);color:var(--blue)}
+  .tag.amber{background:var(--amber-soft);color:var(--amber)}
+  /* 数织网格 */
+  .nz{display:inline-grid;gap:2px;background:var(--line);padding:2px;border-radius:8px}
+  .nz .cell{width:26px;height:26px;background:#fff;border-radius:4px;cursor:pointer;transition:background .08s}
+  .nz .cell.on{background:var(--green)}
+  .nz .cell.hint{background:var(--green-soft)}
+  .nz.readonly .cell{cursor:default}
+  .clues{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--muted)}
+  table.match{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  table.match th,table.match td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
+  table.match th{color:var(--muted);font-weight:600;font-size:12.5px}
+  .bar{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green)}
+  .note{background:var(--amber-soft);border:1px solid #f0e2c4;color:var(--amber);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
+  .pybanner{background:var(--blue-soft);border:1px solid #cfdcfb;color:#1e3a8a;border-radius:10px;padding:9px 12px;font-size:13px;margin:0 0 16px}
+  input[type=range]{accent-color:var(--green)}
+  .flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  .flow .step{background:var(--green-soft);color:var(--green);font-weight:600;border-radius:10px;padding:8px 14px;font-size:13.5px}
+  .flow .arr{color:var(--muted)}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:30px}
+  .pz-msg{font-size:13px;font-weight:600;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <span class="kicker">第三课 · 信息技术 / 人工智能科普</span>
+  <h1>机器怎么识别图片？<br>用「数织」把图像识别拆开看</h1>
+  <p class="sub">数织（Nonogram / Picross）是一张由 0/1 方格拼成的画，行与列的「连续段数字」就是它的线索。
+  机器识别图片的过程和玩数织惊人地相似：<b>先把图片变成数字网格（像素），再提取线索（特征），最后拿线索去比对 / 分类</b>。
+  本页所有识别计算都由浏览器里真实运行的 Python（Pyodide）完成。</p>
+  <div class="flow">
+    <span class="step">图片 → 像素网格</span><span class="arr">→</span>
+    <span class="step">提取特征（线索）</span><span class="arr">→</span>
+    <span class="step">比对 / 分类</span><span class="arr">→</span>
+    <span class="step">识别结果</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#s1">1 像素网格</a><a href="#s2">2 特征=线索</a><a href="#s3">3 机器认一认</a>
+  <a href="#s4">4 噪声实验</a><a href="#s5">5 到真实照片</a><a href="#s6">6 玩数织</a>
+</nav>
+
+<div class="pybanner" id="pyBanner">正在加载浏览器 Python 运行时（Pyodide）…识别演示就绪后会自动点亮。</div>
+
+<!-- ===== 1 像素网格 ===== -->
+<section class="card" id="s1">
+  <h2><span class="no">1</span>图片在机器眼里 = 一张数字网格</h2>
+  <p class="lead">数织的每个格子非黑即白，正好对应二值图像的一个像素：1=黑、0=白。点格子作画，右侧实时给出机器看到的 0/1 矩阵。</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>画一张数织图（10×10）</h3>
+      <div class="nz" id="drawGrid"></div>
+      <div class="row">
+        <button class="btn ghost" data-preset="heart">心形</button>
+        <button class="btn ghost" data-preset="arrow">箭头</button>
+        <button class="btn ghost" data-preset="letterA">字母 A</button>
+        <button class="btn ghost" data-preset="smile">笑脸</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>机器看到的矩阵（Python 输出）</h3>
+      <div class="out" id="matrixOut">加载中…</div>
+      <pre class="code"><span class="c"># 二值图像就是一个 0/1 矩阵</span>
+img = [[1 if cell else 0 for cell in row]
+       for row in grid]
+<span class="c"># 灰度照片则是 0~255 的矩阵</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 2 特征 ===== -->
+<section class="card" id="s2">
+  <h2><span class="no">2</span>特征：把像素压缩成「线索」</h2>
+  <p class="lead">数织玩家不看整张图，只看每行 / 每列「连续黑格有几段、各多长」。这就是<b>特征提取</b>：用更紧凑、更抗干扰的描述代替原始像素。下面由 Python 实时计算你当前画作的行 / 列线索。</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>行线索（每行连续段）</h3>
+      <div class="out" id="rowClues">…</div>
+    </div>
+    <div class="panel">
+      <h3>列线索（每列连续段）</h3>
+      <div class="out" id="colClues">…</div>
+    </div>
+  </div>
+  <pre class="code"><span class="c"># 连续段 = 一种简单特征（run-length）</span>
+def runs(line):
+    out, n = [], 0
+    for v in line:
+        if v: n += 1
+        elif n: out.append(n); n = 0
+    if n: out.append(n)
+    return out or [0]</pre>
+  <div class="note">为什么特征有用？两张「心形」即使平移 / 缺几个格，原始像素差很多，但行 / 列线索几乎不变 —— 特征让机器「抓重点、忽略细节」。</div>
+</section>
+
+<!-- ===== 3 识别 ===== -->
+<section class="card" id="s3">
+  <h2><span class="no">3</span>识别 = 拿特征去比对（模板匹配 / 近邻）</h2>
+  <p class="lead">机器手里有一本「图案库」（心 / 箭头 / A / 笑脸 / T）。把你当前画作的像素与库中每个模板算重合率，再结合线索相似度，排出最像的前三名 —— 这就是最朴素的<b>模板匹配 / 最近邻分类</b>。</p>
+  <div class="row">
+    <button class="btn" id="btnRecognize">让机器认一认</button>
+    <span class="tag blue">Python · 像素重合率 + 线索匹配</span>
+  </div>
+  <table class="match" id="matchTable">
+    <thead><tr><th>排名</th><th>候选图案</th><th>像素重合</th><th>线索相似</th><th>综合置信</th></tr></thead>
+    <tbody><tr><td colspan="5" style="color:var(--muted)">点「让机器认一认」开始识别</td></tr></tbody>
+  </table>
+  <pre class="code"><span class="c"># 相似度 = 像素重合率 与 线索匹配 的加权</span>
+score = 0.6 * pixel_overlap + 0.4 * clue_sim
+best  = max(library, key=lambda t: score(t, query))</pre>
+</section>
+
+<!-- ===== 4 噪声 ===== -->
+<section class="card" id="s4">
+  <h2><span class="no">4</span>噪声实验：识别为什么怕「脏」图</h2>
+  <p class="lead">给当前画作随机翻转一定比例的格子（模拟噪点 / 模糊 / 遮挡），再看机器还认不认得。拖动滑杆观察置信度如何掉下去。</p>
+  <div class="row">
+    <label for="noiseRange">噪声比例 <b id="noiseVal">0%</b></label>
+    <input type="range" id="noiseRange" min="0" max="60" value="0" step="5" style="flex:1;min-width:160px">
+    <button class="btn blue" id="btnNoise">加噪声并识别</button>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>加噪后的图</h3><div class="nz readonly" id="noiseGrid"></div></div>
+    <div class="panel"><h3>识别结果</h3><div class="out" id="noiseOut">尚未加噪</div></div>
+  </div>
+  <div class="note">结论：原始像素 / 简单线索对噪声敏感。真实系统改用更鲁棒的特征（边缘、纹理、卷积特征）+ 大量样本训练，才能抗噪 —— 这正是深度学习要解决的问题。</div>
+</section>
+
+<!-- ===== 5 真实照片 ===== -->
+<section class="card" id="s5">
+  <h2><span class="no">5</span>从数织到真实照片：灰度、边缘与卷积</h2>
+  <p class="lead">真实照片不是 0/1 而是 0~255 的灰度矩阵。机器常用「卷积核」在小窗口上滑动求加权和，提取边缘等特征。下面用 Python 对一张灰度小图跑 Sobel 边缘核，看「轮廓」如何被抽出来。</p>
+  <div class="row"><button class="btn" id="btnSobel">跑 Sobel 边缘检测</button><span class="tag">Python · 3×3 卷积滑窗</span></div>
+  <div class="grid2">
+    <div class="panel"><h3>原灰度图（数值）</h3><div class="out" id="grayOut">…</div></div>
+    <div class="panel"><h3>边缘响应（绝对值）</h3><div class="out" id="edgeOut">…</div></div>
+  </div>
+  <pre class="code"><span class="c"># Sobel 水平核：突出横向灰度跳变（边缘）</span>
+K = [[-1,0,1],[-2,0,2],[-1,0,1]]
+edge[y][x] = sum(img[y+j][x+i]*K[j][i]
+                 for j in -1..1 for i in -1..1)</pre>
+  <div class="note">OCR / 人脸识别 / 自动驾驶的底层直觉都一样：<b>像素 → 卷积特征 → 层层抽象 → 分类</b>。数织的「线索」就是最原始的那一层特征。</div>
+</section>
+
+<!-- ===== 6 玩数织 ===== -->
+<section class="card" id="s6">
+  <h2><span class="no">6</span>玩一玩数织：体会「线索 → 还原图像」</h2>
+  <p class="lead">反过来：只给行 / 列线索，你能还原出原图吗？这就是机器「从特征反推内容」的逆向体验。点格子填黑，凑齐线索即胜利。</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>5×5 谜题（线索见右）</h3>
+      <div class="nz" id="puzzleGrid"></div>
+      <div class="row"><button class="btn ghost" id="pzCheck">校验</button><button class="btn ghost" id="pzNew">换一题</button></div>
+      <div class="pz-msg" id="pzMsg"></div>
+    </div>
+    <div class="panel">
+      <h3>行 / 列线索</h3>
+      <div class="out" id="pzClues">…</div>
+    </div>
+  </div>
+</section>
+
+<footer>第三课 · 机器怎么识别图片 · 数织示例互动课件 · 识别计算由浏览器内 Python（Pyodide）真实执行</footer>
+</div>
+
+<script>
+/* 平台以 CSP sandbox（无 allow-same-origin）打开本页时，原始源为空；
+   此时读取 sessionStorage / localStorage 会抛 SecurityError，导致 pyodide.js 引导中断。
+   这里提前用内存实现兜底，保证 Python 运行时仍能加载。 */
+(function(){
+  function mem(){
+    var m = {};
+    return {
+      getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;},
+      setItem:function(k,v){m[k]=String(v);},
+      removeItem:function(k){delete m[k];},
+      clear:function(){m={};},
+      key:function(i){var ks=Object.keys(m);return i<ks.length?ks[i]:null;},
+      get length(){return Object.keys(m).length;}
+    };
+  }
+  ["sessionStorage","localStorage"].forEach(function(name){
+    try{ void window[name].length; }
+    catch(e){ try{ Object.defineProperty(window,name,{value:mem(),configurable:true}); }catch(_){} }
+  });
+})();
+</script>
+<script src="https://fastly.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+<script>
+/* ========== 数据：图案库（10x10 二值） ========== */
+const P = {
+  heart: [
+    "0110000110","1111001111","1111111111","1111111111","0111111110",
+    "0011111100","0001111000","0000110000","0000000000","0000000000"],
+  arrow: [
+    "0000100000","0001100000","0011100000","0111111110","1111111111",
+    "0111111110","0011100000","0001100000","0000100000","0000000000"],
+  letterA: [
+    "0001111000","0011001100","0110000110","0110000110","0111111110",
+    "0110000110","0110000110","0110000110","0110000110","0000000000"],
+  smile: [
+    "0011111100","0100000010","1001001001","1000000001","1010000101",
+    "1001111001","0100000010","0011111100","0000000000","0000000000"],
+  letterT: [
+    "1111111111","1111111111","0000110000","0000110000","0000110000",
+    "0000110000","0000110000","0000110000","0000110000","0000000000"]
+};
+const NAMES = {heart:"心形", arrow:"箭头", letterA:"字母 A", smile:"笑脸", letterT:"字母 T"};
+const toMat = rows => rows.map(r => [...r].map(c => c === "1" ? 1 : 0));
+const LIB = Object.keys(P).map(k => ({key:k, name:NAMES[k], m:toMat(P[k])}));
+
+/* ========== 状态 ========== */
+let grid = toMat(P.heart);
+const N = 10;
+
+/* ========== 网格渲染 ========== */
+function buildGrid(el, mat, onCell, readonly){
+  el.innerHTML = "";
+  el.style.gridTemplateColumns = `repeat(${mat[0].length}, 26px)`;
+  el.classList.toggle("readonly", !!readonly);
+  mat.forEach((row,y)=>row.forEach((v,x)=>{
+    const d = document.createElement("div");
+    d.className = "cell" + (v ? " on" : "");
+    if(!readonly) d.addEventListener("click", ()=>onCell(y,x));
+    el.appendChild(d);
+  }));
+}
+function refreshDraw(){
+  buildGrid(document.getElementById("drawGrid"), grid, (y,x)=>{ grid[y][x] ^= 1; refreshDraw(); syncPython(); });
+}
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click", ()=>{
+  grid = toMat(P[b.dataset.preset]); refreshDraw(); syncPython();
+}));
+
+/* ========== Python 运行时 ========== */
+let py = null;
+const PY_SRC = `
+import json
+def runs(line):
+    out, n = [], 0
+    for v in line:
+        if v: n += 1
+        elif n: out.append(n); n = 0
+    if n: out.append(n)
+    return out or [0]
+def clues(m):
+    rows = [runs(r) for r in m]
+    cols = [runs([m[y][x] for y in range(len(m))]) for x in range(len(m[0]))]
+    return rows, cols
+def overlap(a, b):
+    same = sum(1 for y in range(len(a)) for x in range(len(a[0])) if a[y][x]==b[y][x])
+    return same / (len(a)*len(a[0]))
+def clue_sim(a, b):
+    ra, ca = clues(a); rb, cb = clues(b)
+    def eq(u, v): return 1.0 if u==v else 0.0
+    rs = sum(eq(x,y) for x,y in zip(ra,rb))/len(ra)
+    cs = sum(eq(x,y) for x,y in zip(ca,cb))/len(ca)
+    return (rs+cs)/2
+def recognize(query, lib):
+    scored = []
+    for t in lib:
+        po = overlap(query, t["m"]); cs = clue_sim(query, t["m"])
+        scored.append({"name":t["name"], "po":round(po,3), "cs":round(cs,3),
+                       "score":round(0.6*po+0.4*cs,3)})
+    scored.sort(key=lambda d:-d["score"])
+    return scored
+def add_noise(m, pct, seed):
+    import random
+    rnd = random.Random(seed)
+    out = [r[:] for r in m]
+    n = int(len(m)*len(m[0])*pct/100)
+    cells = [(y,x) for y in range(len(m)) for x in range(len(m[0]))]
+    rnd.shuffle(cells)
+    for y,x in cells[:n]: out[y][x] ^= 1
+    return out
+def sobel(m):
+    K = [[-1,0,1],[-2,0,2],[-1,0,1]]
+    H, W = len(m), len(m[0])
+    out = [[0]*W for _ in range(H)]
+    for y in range(1,H-1):
+        for x in range(1,W-1):
+            s = sum(m[y+j-1][x+i-1]*K[j][i] for j in range(3) for i in range(3))
+            out[y][x] = abs(s)
+    return out
+`;
+/* 向平台（课件页 / 投屏页）回传运行状态，便于教师端显示"已就绪 / 加载中 / 失败" */
+function reportStatus(status, detail){
+  try{
+    // 只在独立打开时改浏览器标签标题；被课件 / 网页版外壳嵌入时由外壳管理标题
+    if (window.parent === window) {
+      document.title = status === "ready" ? "数织互动 · 已就绪"
+                       : status === "error" ? "数织互动 · 加载失败"
+                       : "数织互动 · 加载中";
+    }
+  }catch(_){}
+  try{
+    if (window.parent && window.parent !== window){
+      window.parent.postMessage({
+        type: "dckLab",
+        status: status,
+        detail: detail || "",
+        height: Math.min(2400, Math.ceil(document.body ? document.body.scrollHeight : 0))
+      }, "*");
+    }
+  }catch(_){}
+}
+async function bootPy(){
+  reportStatus("loading");
+  try{
+    py = await loadPyodide({indexURL:"https://fastly.jsdelivr.net/pyodide/v0.26.2/full/"});
+    py.runPython(PY_SRC);
+    document.getElementById("pyBanner").textContent = "Python 运行时已就绪 ✔ 所有识别计算真实执行于浏览器内 Python。";
+    document.getElementById("pyBanner").style.background = "var(--green-soft)";
+    document.getElementById("pyBanner").style.color = "var(--green)";
+    document.getElementById("pyBanner").style.borderColor = "#bfe3c8";
+    syncPython();
+    reportStatus("ready");
+  }catch(e){
+    console.error("[pyodide]", e);
+    document.getElementById("pyBanner").textContent = "Python 运行时加载失败（需联网）。网格 / 数织仍可玩；识别演示暂不可用。";
+    reportStatus("error", String(e && e.message || e));
+  }
+}
+function pyCall(expr, pre){
+  if(!py) return null;
+  py.globals.set("_qjson", JSON.stringify(grid));
+  py.globals.set("_libjson", JSON.stringify(LIB.map(t=>({name:t.name, m:t.m}))));
+  return py.runPython("import json;_q=json.loads(_qjson);_lib=json.loads(_libjson);" + (pre||"") + expr);
+}
+function syncPython(){
+  if(!py) return;
+  const m = pyCall("json.dumps(_q)");
+  document.getElementById("matrixOut").textContent = JSON.parse(m).map(r=>r.join(" ")).join("\n");
+  const rc = pyCall("json.dumps(clues(_q)[0])");
+  const cc = pyCall("json.dumps(clues(_q)[1])");
+  document.getElementById("rowClues").textContent = JSON.parse(rc).map((r,i)=>`行${i+1}: ${r.join(" ")}`).join("\n");
+  document.getElementById("colClues").textContent = JSON.parse(cc).map((r,i)=>`列${i+1}: ${r.join(" ")}`).join("\n");
+}
+
+/* ========== 3 识别 ========== */
+document.getElementById("btnRecognize").addEventListener("click", ()=>{
+  if(!py){ alert("Python 未就绪"); return; }
+  const res = JSON.parse(pyCall("json.dumps(recognize(_q, _lib))"));
+  const tb = document.querySelector("#matchTable tbody");
+  tb.innerHTML = res.slice(0,3).map((r,i)=>`<tr>
+    <td>${i+1}</td><td>${r.name}${i===0?' <span class="tag">最像</span>':''}</td>
+    <td>${(r.po*100).toFixed(0)}%</td><td>${(r.cs*100).toFixed(0)}%</td>
+    <td><div class="bar" style="width:110px"><i style="width:${(r.score*100).toFixed(0)}%"></i></div> ${(r.score*100).toFixed(0)}%</td>
+  </tr>`).join("");
+});
+
+/* ========== 4 噪声 ========== */
+const noiseRange = document.getElementById("noiseRange");
+noiseRange.addEventListener("input", ()=>document.getElementById("noiseVal").textContent = noiseRange.value + "%");
+document.getElementById("btnNoise").addEventListener("click", ()=>{
+  if(!py){ alert("Python 未就绪"); return; }
+  const pct = +noiseRange.value;
+  py.globals.set("_pct", pct); py.globals.set("_seed", 42);
+  const nm = JSON.parse(pyCall("json.dumps(add_noise(_q, _pct, _seed))"));
+  buildGrid(document.getElementById("noiseGrid"), nm, null, true);
+  py.globals.set("_nqjson", JSON.stringify(nm));
+  const res = JSON.parse(pyCall("json.dumps(recognize(_nq, _lib))", "_nq=json.loads(_nqjson);"));
+  const top = res[0];
+  document.getElementById("noiseOut").textContent =
+    `噪声 ${pct}%  →  最像：${top.name}（综合 ${(top.score*100).toFixed(0)}%）\n` +
+    res.slice(0,3).map((r,i)=>`${i+1}. ${r.name}  ${(r.score*100).toFixed(0)}%`).join("\n");
+});
+
+/* ========== 5 Sobel ========== */
+document.getElementById("btnSobel").addEventListener("click", ()=>{
+  if(!py){ alert("Python 未就绪"); return; }
+  const gray = [
+    [10,10,10,10,10,10,10,10],
+    [10,10,10,10,10,10,10,10],
+    [10,10,200,200,200,200,10,10],
+    [10,10,200,200,200,200,10,10],
+    [10,10,200,200,200,200,10,10],
+    [10,10,200,200,200,200,10,10],
+    [10,10,10,10,10,10,10,10],
+    [10,10,10,10,10,10,10,10]];
+  py.globals.set("_gjson", JSON.stringify(gray));
+  document.getElementById("grayOut").textContent = gray.map(r=>r.map(v=>String(v).padStart(3)).join(" ")).join("\n");
+  const e = JSON.parse(pyCall("json.dumps(sobel(_g))", "_g=json.loads(_gjson);"));
+  document.getElementById("edgeOut").textContent = e.map(r=>r.map(v=>String(v).padStart(3)).join(" ")).join("\n");
+});
+
+/* ========== 6 数织谜题 ========== */
+const PZ = [
+  {name:"小爱心", m:["01010","11111","11111","01110","00100"]},
+  {name:"十字", m:["00100","00100","11111","00100","00100"]},
+  {name:"字母T", m:["11111","00100","00100","00100","00100"]},
+  {name:"方块", m:["11111","10001","10001","10001","11111"]}
+];
+let pzIdx = 0, pzSol = toMat(PZ[0].m), pzCur = Array.from({length:5},()=>Array(5).fill(0));
+function runsJS(line){ const out=[]; let n=0; for(const v of line){ if(v)n++; else if(n){out.push(n);n=0;} } if(n)out.push(n); return out.length?out:[0]; }
+function pzCluesText(){
+  const rows = pzSol.map(r=>runsJS(r).join(" "));
+  const cols = pzSol[0].map((_,x)=>runsJS(pzSol.map(r=>r[x])).join(" "));
+  return "行:\n" + rows.map((r,i)=>`  ${i+1}: ${r}`).join("\n") + "\n列:\n" + cols.map((c,i)=>`  ${i+1}: ${c}`).join("\n");
+}
+/* 反推答案：一题 3 次校验机会，用完即锁死（格子不能改、不能换题、没有"重来"）
+   局域网课上：次数记在服务端（SSE 推判定），刷新页面 / 换浏览器都躲不掉
+   连不上服务端：退回本机计数，离线照样能用 */
+const PZ_MAX_TRIES = 3;
+let pzTries = 0, pzLocked = false;
+
+/* 学生身份：本机一个稳定 id（同一台机器上的学生共用，老师可按机器区分） */
+let pzSid = (function(){
+  try{
+    let s = localStorage.getItem("l3sid");
+    if(!s){ s = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); localStorage.setItem("l3sid", s); }
+    return s;
+  }catch(_){ return "s" + Date.now().toString(36); }
+})();
+/* 服务地址：局域网访问时走同源；双击 file:// 打开时退回本机 8801；?sse=http://x.x.x.x:8801 可手动指定 */
+function sseBase2(){
+  const q = location.search.match(/[?&]sse=([^&]+)/);
+  if(q) return decodeURIComponent(q[1]).replace(/\/+$/,"");
+  return (location.protocol === "http:" || location.protocol === "https:") ? "" : "http://localhost:8801";
+}
+function pzSay(text, color, title){
+  const msg = document.getElementById("pzMsg");
+  msg.textContent = text;
+  if(color) msg.style.color = color;
+  msg.title = title || "";
+}
+function pzLock(){
+  pzLocked = true;
+  ["pzCheck","pzNew"].forEach(id=>{
+    const b = document.getElementById(id);
+    if(b){ b.disabled = true; b.style.opacity = ".45"; b.style.pointerEvents = "none"; }
+  });
+}
+function pzRender(){
+  buildGrid(document.getElementById("puzzleGrid"), pzCur, (y,x)=>{ if(pzLocked) return; pzCur[y][x]^=1; pzRender(); });
+  document.getElementById("pzClues").textContent = pzCluesText();
+}
+
+/* 进页面 / 换题后，先问服务端这题还剩几次（刷新后锁态立刻回来） */
+function pzSyncState(){
+  let d;
+  try{ d = fetch(sseBase2() + "/sse/attempt/state?sid=" + encodeURIComponent(pzSid), {cache:"no-store"}); }
+  catch(_){ return; }
+  d.then(r=>r.json()).then(j=>{
+    const p = j && j.ok && j.puzzles && j.puzzles[pzIdx];
+    if(!p) return;
+    pzTries = p.used || 0;
+    if(p.locked){
+      pzLock();
+      if(p.solved) pzSay("✔ 服务端记录：这一题你已经过了。", "var(--green)", "本机：" + pzSid);
+      else pzSay("✘ 服务端记录：这一题 3 次机会已经用完，刷新也不能重来。", "var(--red)", "本机：" + pzSid);
+    }else if(p.used > 0){
+      pzSay("还剩 " + p.left + " 次机会（服务端记录）", "var(--muted)", "本机：" + pzSid);
+    }
+  }).catch(()=>{});
+}
+
+/* 本机兜底：连不上服务端时按同样的规则算 */
+function pzLocalCheck(){
+  const ok = pzCur.every((r,y)=>r.every((v,x)=>v===pzSol[y][x]));
+  if(ok){ pzSay("✔ 还原成功！这就是「从线索反推图像」。（本机判定，未连服务端）", "var(--green)"); return; }
+  pzTries++;
+  const left = PZ_MAX_TRIES - pzTries;
+  if(left > 0){
+    pzSay("✘ 还不符线索，再想想（连续段要对上）。还剩 " + left + " 次机会（本机计数）", "var(--red)");
+  }else{
+    pzSay("✘ 3 次机会已经用完，这一题不能再校验，也不能重来。", "var(--red)");
+    pzLock();
+  }
+}
+
+document.getElementById("pzCheck").addEventListener("click", ()=>{
+  if(pzLocked) return;
+  const g = pzCur.map(r=>r.join("")).join(",");
+  const url = sseBase2() + "/sse/attempt/check?sid=" + encodeURIComponent(pzSid)
+            + "&qid=" + pzIdx + "&g=" + g;
+
+  pzSay("… 服务端正在逐格比对（这一题还剩 " + Math.max(0, PZ_MAX_TRIES - pzTries) + " 次）", "var(--muted)");
+
+  let es = null, settled = false;
+  const fallback = ()=>{ if(settled) return; settled = true; try{ es && es.close(); }catch(_){} pzLocalCheck(); };
+  const timer = setTimeout(fallback, 2500);
+
+  try{ es = new EventSource(url); }catch(_){ clearTimeout(timer); return pzLocalCheck(); }
+
+  es.onmessage = function(ev){
+    let d; try{ d = JSON.parse(ev.data); }catch(_){ return; }
+    if(d.type === "verdict"){
+      settled = true; clearTimeout(timer);
+      try{ es.close(); }catch(_){}
+      pzTries = d.used || 0;
+      pzSay(d.message || (d.correct ? "✔ 通过" : "✘ 不通过"), d.correct ? "var(--green)" : "var(--red)", "服务端判定 · 本机：" + pzSid);
+      if(d.locked) pzLock();
+    }
+  };
+  es.onerror = function(){ clearTimeout(timer); fallback(); };
+});
+
+document.getElementById("pzNew").addEventListener("click", ()=>{
+  if(pzLocked) return;
+  pzIdx=(pzIdx+1)%PZ.length; pzSol=toMat(PZ[pzIdx].m); pzCur=Array.from({length:5},()=>Array(5).fill(0));
+  pzTries=0; pzRender(); document.getElementById("pzMsg").textContent=""; document.getElementById("pzMsg").style.color="";
+  pzSyncState();
+});
+
+/* ========== 启动 ========== */
+refreshDraw(); pzRender(); pzSyncState(); bootPy();
+/* 布局稳定后补报一次高度，方便嵌入方自适应 */
+window.addEventListener("load", ()=>setTimeout(()=>reportStatus(py ? "ready" : "loading"), 300), {once:true});
+</script>
+</body>
+</html>

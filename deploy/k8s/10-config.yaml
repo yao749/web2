@@ -1,0 +1,32 @@
+# 平台原生配置：口令/密钥必须通过 Secret 或 External Secrets 注入。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web2-config
+  namespace: web2
+data:
+  BIND: "0.0.0.0:9000"
+  MYSQL_HOST: "mysql"
+  MYSQL_PORT: "3306"
+  MYSQL_DB: "web2"
+  MYSQL_USER: "web2"
+  REQUIRE_STUDENT_LOGIN: "true"
+  TLS_ENABLED: "false"
+  TRUST_PROXY: "true"
+  STATIC_DIR: "/app/static"
+  UPLOAD_ROOT: "/data/course-uploads"
+  UPLOAD_TEMP_DIR: "/data/course-upload-temp"
+  CACHE_REDIS_URL: ""
+  TZ: "Asia/Shanghai"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: web2-secrets
+  namespace: web2
+type: Opaque
+stringData:
+  # 占位符：上线前必须替换，不要提交真实值。
+  MYSQL_PASSWORD: "CHANGE_ME"
+  JWT_SECRET: "CHANGE_ME_AT_LEAST_32_RANDOM_CHARACTERS"
+  PLATFORM_INTERNAL_KEY: "CHANGE_ME"

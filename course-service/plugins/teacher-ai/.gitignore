@@ -1,0 +1,5 @@
+bridge-token.txt
+__pycache__/
+*.pyc
+workspace/*
+!workspace/README.md

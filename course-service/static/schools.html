@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>学校管理 · 管理员端</title>
+<link rel="stylesheet" href="/site.css?v=20261222eye1">
+<link rel="stylesheet" href="/static/about.css?v=20261222about3">
+<style>
+  .sch-wrap { max-width: 1280px; margin: 0 auto; padding: 32px 26px 76px; }
+  .sch-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .sch-head-copy { flex: 1; min-width: 0; }
+  .sch-eyebrow { display: block; margin-bottom: 4px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+  .sch-head h2 { margin: 0; font-size: 30px; line-height: 1.3; letter-spacing: -.5px; color: #183a2a; }
+  .sch-head-actions { display: flex; align-items: center; gap: 8px; }
+  #schoolScopeHint { max-width: 820px; margin: 8px 0 0; line-height: 1.75; }
+  .sch-grid { display: grid; grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); gap: 22px; margin-top: 28px; align-items: start; }
+  @media (max-width: 900px) { .sch-wrap { padding: 24px 18px 56px; } .sch-grid { grid-template-columns: 1fr; gap: 16px; } .sch-head-actions { width: 100%; margin-top: 10px; } }
+  .sch-card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 8px 28px rgba(23,53,42,.055); animation: schRiseIn .38s cubic-bezier(.2,.7,.2,1) both; }
+  .sch-card:nth-child(2) { animation-delay: .06s; }
+  .sch-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .sch-card-head > div { min-width: 0; }
+  .sch-card h3 { margin: 0; font-size: 17px; line-height: 1.4; color: #203d2f; }
+  .sch-card-head .muted { margin: 4px 0 0; }
+  .sch-card .btn { flex-shrink: 0; }
+  #schoolList { gap: 9px; }
+  .sch-item { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 13px 42px 13px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--card); color: var(--ink); text-align: left; width: 100%; box-sizing: border-box; transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+  .sch-item::after { content: "›"; position: absolute; right: 15px; top: 50%; color: #93a299; font-size: 21px; transform: translateY(-50%); transition: transform .18s ease, color .18s ease; }
+  .sch-item:hover { border-color: #a9c8b5; box-shadow: 0 6px 16px rgba(23,53,42,.08); transform: translateY(-1px); }
+  .sch-item:hover::after { color: var(--accent); transform: translateY(-50%) translateX(2px); }
+  .sch-item:focus-visible { outline: 3px solid rgba(47,107,79,.35); outline-offset: 2px; }
+  .sch-item.on { border-color: var(--accent); background: linear-gradient(110deg, var(--accent-2), #f7fbf8); box-shadow: inset 3px 0 0 var(--accent), 0 4px 12px rgba(47,107,79,.06); }
+  .sch-item.on::after { color: var(--accent); }
+  .sch-item .nm { font-weight: 700; color: #203d2f; }
+  .sch-item .id { color: var(--ink-2); font-size: 11.5px; overflow-wrap: anywhere; }
+  .sch-form { display: flex; flex-direction: column; gap: 12px; }
+  .sch-form .input { width: 100%; box-sizing: border-box; }
+  .sch-form .sch-submit-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-left: auto; }
+  .sch-form .sch-submit-row .btn { padding: 6px 12px; font-size: 12.5px; }
+  .sch-section-title { margin: 0 0 12px; color: #294b38; font-size: 14px; }
+  .sch-card .admin-field > span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .sch-card .admin-field .input { margin-top: 5px; }
+  .sch-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sch-member-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .sch-member-toolbar .input { flex: 1; min-width: 180px; }
+  .sch-member-count { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--accent-2); color: var(--accent); font-size: 12px; font-weight: 650; }
+  .sch-member-list { display: flex; flex-direction: column; gap: 9px; }
+  .sch-member-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; animation: schFadeIn .22s ease both; transition: border-color .18s ease, box-shadow .18s ease; }
+  .sch-member-row:hover { border-color: #c9d9ce; box-shadow: 0 4px 14px rgba(23,53,42,.05); }
+  .sch-member-row .main { flex: 1; min-width: 150px; }
+  .sch-member-row .main > b { display: block; margin-bottom: 5px; overflow-wrap: anywhere; }
+  .sch-member-row .ops { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sch-role { display: inline-block; font-size: 11.5px; border-radius: 999px; padding: 2px 9px; margin: 2px 4px 2px 0; background: var(--accent-2); color: var(--accent); }
+  .sch-role.admin { background: #fdf3e2; color: #9a6818; }
+  .sch-role.off { background: #f4efee; color: #8a625d; }
+  .sch-empty { padding: 30px 20px; text-align: center; color: var(--ink-2); border: 1px dashed #cad8ce; border-radius: 12px; background: #f9fbfa; line-height: 1.7; }
+  .sch-school-tabs { display: flex; gap: 5px; flex-wrap: wrap; padding: 5px; margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; background: #f5f8f6; }
+  .sch-school-tabs .btn { border-color: transparent; background: transparent; color: var(--ink-2); }
+  .sch-school-tabs .btn:hover { background: #e9f1ec; color: var(--accent); }
+  .sch-school-tabs .btn.on { background: #fff; color: var(--accent); border-color: #d9e5dd; box-shadow: 0 2px 8px rgba(23,53,42,.07); font-weight: 700; }
+  .unread-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #d93025; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: middle; }
+  .unread-badge.hidden { display: none; }
+  .sch-inline-form { display: flex; gap: 9px; align-items: flex-end; flex-wrap: wrap; }
+  .sch-inline-form .input { flex: 1; min-width: 170px; }
+  .sch-inline-form label { flex: 1; min-width: 190px; font-size: 12px; color: var(--ink-2); }
+  .sch-inline-form label .input { margin-top: 5px; }
+  .sch-import-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 14px 0; }
+  .sch-import-card { padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: #fbfcfb; }
+  .sch-import-card h4 { margin: 0 0 5px; font-size: 14px; }
+  .sch-import-card .muted { margin: 0 0 12px; }
+  @media (max-width: 640px) { .sch-import-grid { grid-template-columns: 1fr; } }
+  .sch-ai-panel { margin-top: 24px; border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: linear-gradient(145deg, var(--card), var(--bg)); animation: schFadeIn .28s ease both; }
+  .sch-ai-panel > p { max-width: 720px; }
+  .sch-ai-panel .aiconf { max-width: none; }
+  .sch-ai-panel .aifield { min-width: 0; }
+  .sch-ai-panel .input { transition: border-color .18s ease, box-shadow .18s ease; }
+  .sch-ai-panel .input:focus { border-color: transparent; box-shadow: 0 0 0 2px var(--focus-ring-1), 0 0 0 6px var(--focus-ring-2), 0 7px 18px rgba(23,53,42,.12); outline: none; }
+  .sch-ai-toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; padding: 14px 16px; border-radius: 12px; background: var(--surface-raise-1); cursor: pointer; transition: background-color .22s var(--ui-snap), box-shadow .22s var(--ui-snap); }
+  .sch-ai-toggle:hover { background: var(--surface-raise-2); }
+  .sch-ai-toggle:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--focus-ring-1), 0 0 0 6px var(--focus-ring-2); }
+  .sch-ai-toggle-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .sch-ai-toggle-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .sch-ai-toggle-hint { font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--ink-2); text-wrap: pretty; }
+  .sch-ai-toggle-state { display: block; min-width: 44px; font-size: 12px; font-weight: 500; text-align: right; color: var(--ink-2); }
+  .sch-ai-toggle-state .st-on { display: none; color: var(--accent-deep); }
+  .sch-ai-switch { position: relative; width: 48px; height: 28px; margin: 0; }
+  .sch-ai-switch input { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .sch-ai-switch .knob { background: #c7cec9; transition: background-color .24s var(--ui-snap); }
+  .sch-ai-switch .knob::before { width: 24px; height: 24px; transition: transform .28s var(--ui-snap); }
+  .sch-ai-switch input:checked + .knob { background: var(--accent); }
+  .sch-ai-switch input:checked + .knob::before { transform: translateX(20px); }
+  .sch-ai-switch input:focus-visible + .knob { outline: none; }
+  .sch-ai-toggle:has(input:checked) { background: var(--accent-soft); }
+  .sch-ai-toggle:has(input:checked) .sch-ai-toggle-state .st-off { display: none; }
+  .sch-ai-toggle:has(input:checked) .sch-ai-toggle-state .st-on { display: inline; }
+  .sch-ai-status { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); transition: color .2s ease, background-color .2s ease; }
+  .sch-ai-status.on { background: var(--accent-2); border-color: transparent; }
+  .sch-ai-status.loading::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: schSpin .75s linear infinite; }
+  #schoolAiMsg:not(:empty) { display: inline-flex; align-items: center; min-height: 30px; padding: 3px 10px; border-radius: 8px; background: var(--accent-2); animation: schFadeIn .18s ease both; }
+  @keyframes schRiseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes schFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes schSpin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .sch-card, .sch-member-row, .sch-ai-panel, #schoolAiMsg:not(:empty) { animation: none !important; }
+    .sch-item, .sch-ai-status, .sch-ai-panel .input, .sch-ai-toggle, .sch-ai-switch .knob, .sch-ai-switch .knob::before { transition: none !important; }
+    .sch-item:hover { transform: none; }
+    .sch-ai-status.loading::before { animation: none; border-top-color: var(--line); }
+  }
+  @media (max-width: 560px) {
+    .sch-card { padding: 16px; border-radius: 13px; }
+    .sch-head h2 { font-size: 22px; }
+    .sch-ai-panel { padding: 14px; }
+    .sch-ai-toggle { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 13px; }
+    .sch-ai-toggle-copy { grid-column: 1 / -1; }
+    .sch-ai-toggle-state { grid-column: 1; grid-row: 2; text-align: left; }
+    .sch-ai-switch { grid-column: 2; grid-row: 2; }
+  }
+</style>
+</head>
+<body class="schools-page">
+<div class="topbar">
+  <span class="brand"><span>课程中心 · 管理员端</span></span>
+  <span class="spacer"></span>
+  <button id="schoolAbout" type="button" data-about-role="school-admin">关于</button>
+  <a href="/admin">返回管理台</a>
+</div>
+
+<div class="sch-wrap" id="wrap" style="display:none">
+  <header class="sch-head">
+    <div class="sch-head-copy"><span class="sch-eyebrow">SCHOOL ADMINISTRATION</span><h2>学校管理</h2><p class="muted" id="schoolScopeHint">学校成员与 AI 配置按学校隔离，权限由服务端校验。</p></div>
+    <div class="sch-head-actions"><span class="tag" id="schoolRoleTag">加载身份…</span><a class="btn small gray" href="/admin">返回管理台</a></div>
+  </header>
+
+  <div class="sch-grid">
+    <div class="sch-card hidden" id="applicationCard" style="grid-column: 1 / -1">
+      <div class="sch-card-head"><div><h3>我的申请</h3><p class="muted">提交小管理员或任教学科申请，并跟踪审批结果。</p></div><span class="tag">教师自助</span></div>
+      <h4 class="sch-section-title">小管理员申请</h4>
+      <p class="muted">提交后由平台大管理员审批。批准后你仍是教师，只增加本校管理权限。</p>
+      <div class="sch-form">
+        <select class="input" id="applicationSchool" aria-label="申请学校"></select>
+        <textarea class="input" id="applicationReason" rows="4" maxlength="500" placeholder="请说明申请原因和管理经验（至少 10 个字）"></textarea>
+        <div class="sch-submit-row">
+          <button class="btn" id="btnApplySchoolAdmin" type="button">提交申请</button>
+          <span class="muted" id="applicationMsg" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="filelist" id="myApplications" style="margin-top:12px"></div>
+      <h4 class="sch-section-title">任教学科申请</h4>
+      <p class="muted">按学校申请任教学科，由本校小管理员审批；审批结果会显示在下方。</p>
+      <div class="sch-form" style="margin-top:10px">
+        <select class="input" id="subjectApplicationSchool" aria-label="学科申请学校"></select>
+        <input class="input" id="subjectApplicationName" maxlength="80" placeholder="任教学科，例如 初中数学">
+        <textarea class="input" id="subjectApplicationReason" rows="3" maxlength="500" placeholder="请填写申请说明（至少 3 个字）"></textarea>
+        <div class="sch-submit-row">
+          <button class="btn" id="btnApplySubject" type="button">提交学科申请</button>
+          <span class="muted" id="subjectApplicationMsg" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="filelist" id="mySubjectApplications" style="margin-top:12px"></div>
+    </div>
+
+    <div class="sch-card" id="schoolDirectoryCard">
+      <div class="sch-card-head"><div><h3>学校目录</h3><p class="muted">选择学校后，右侧显示成员与配置。</p></div><span class="sch-member-count" id="schoolDirectoryCount">0 所</span></div>
+      <div class="sch-form" id="schoolList"><div class="sch-empty">正在加载学校…</div></div>
+      <section class="sch-section" id="createSchoolArea">
+        <h4 class="sch-section-title">新建学校</h4>
+        <div class="sch-form">
+          <label><span class="muted">学校编号（创建后不可变）</span><input class="input" id="newSchoolId" maxlength="32" placeholder="例如 school01" autocomplete="off"></label>
+          <label><span class="muted">学校展示名称</span><input class="input" id="newSchoolName" maxlength="100" placeholder="输入学校名称" autocomplete="off"></label>
+          <button class="btn" id="btnCreateSchool" type="button">创建学校</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="sch-card hidden" id="applicationsAdminCard">
+      <div class="sch-card-head"><div><h3>小管理员申请审批</h3><p class="muted">只批准具备本校教师角色的申请。</p></div><span class="tag">主管理员</span></div>
+      <div class="admin-notice"><span class="admin-notice-icon" aria-hidden="true">i</span><p>批准后保留教师身份，仅增加本校小管理员权限。</p></div>
+      <div class="filelist admin-list" id="adminApplications"><div class="sch-empty">正在加载申请…</div></div>
+    </div>
+
+    <div class="sch-card hidden" id="loginIpAdminCard" style="grid-column:1 / -1">
+      <div class="sch-card-head"><div><h3>登录 IP 白名单</h3><p class="muted">学校/教室出口 IP 在登录时不受 IP 级频率限制与失败封禁；账号自身连续 5 次错密码锁 15 分钟仍保留。</p></div><span class="tag">主管理员</span></div>
+      <h4 class="sch-section-title">直接添加（立即生效）</h4>
+      <div class="sch-inline-form">
+        <label><span>学校</span><select class="input" id="loginIpAdminSchool" aria-label="白名单所属学校"></select></label>
+        <label><span>出口 IP 或 CIDR</span><input class="input" id="loginIpAdminInput" maxlength="64" placeholder="203.0.113.10 或 203.0.113.0/24" autocomplete="off"></label>
+        <label><span>添加原因</span><input class="input" id="loginIpAdminReason" maxlength="500" placeholder="例如 学校出口 NAT" autocomplete="off"></label>
+        <button class="btn small" id="btnLoginIpAdminAdd" type="button">直接添加</button>
+      </div>
+      <p class="muted" style="margin:8px 0 0">IPv4 支持 /20～/32，IPv6 支持 /64～/128；单个 IP 会保存为 /32 或 /128。</p>
+      <span class="muted" id="loginIpAdminMsg" aria-live="polite"></span>
+      <h4 class="sch-section-title" style="margin-top:18px">待审批申请</h4>
+      <div class="filelist admin-list" id="loginIpAdminPending"><div class="sch-empty">正在加载白名单申请…</div></div>
+      <h4 class="sch-section-title" style="margin-top:18px">全部白名单记录</h4>
+      <div class="filelist admin-list" id="loginIpAdminEntries"><div class="sch-empty">正在加载白名单记录…</div></div>
+    </div>
+
+    <div class="sch-card hidden" id="subjectAdminPanel" style="grid-column:1 / -1">
+      <div class="sch-card-head"><div><h3>教师任教学科 <span class="muted" id="subjectSchoolLabel" style="font-weight:400"></span></h3><p class="muted">审批申请或直接设置本校教师学科；信息技术资格不会自动开通编程平台。</p></div><span class="tag">本校权限</span></div>
+      <h4 class="sch-section-title">学科申请</h4>
+      <div class="filelist admin-list" id="subjectApplicationList"></div>
+      <section class="sch-section"><h4 class="sch-section-title">直接设置本校教师学科</h4><div class="sch-inline-form">
+        <label><span>教师工号</span><input class="input" id="subjectTeacherId" maxlength="32" placeholder="本校教师工号" autocomplete="off"></label>
+        <label><span>学科名称</span><input class="input" id="subjectName" maxlength="80" placeholder="例如 信息技术"></label>
+        <button class="btn small" id="btnSubjectGrantSchool" type="button">授予资格</button>
+        <button class="btn small danger" id="btnSubjectRevokeSchool" type="button">撤销资格</button>
+        <button class="btn small gray" id="btnSubjectReadSchool" type="button">查看已获学科</button>
+      </div><div class="filelist admin-list" id="schoolSubjectState" style="margin-top:12px"></div></section>
+    </div>
+
+    <div class="sch-card hidden" id="schoolOperationsCard" style="grid-column:1 / -1">
+      <div class="sch-card-head"><div><h3>本校管理 <span class="muted" id="operationsSchoolLabel" style="font-weight:400"></span></h3><p class="muted">导入师生、审批教学事务；已有平台账号入校需平台主管理员单独特批。</p></div><span class="tag">小管理员</span></div>
+      <div class="admin-notice"><span class="admin-notice-icon" aria-hidden="true">i</span><p>可管理本校教师、学生、学科与日常教学事务；不能任命或撤销小管理员，也不能操作平台级 AI、编程能力和 OJ 授权。</p></div>
+      <div class="sch-school-tabs" role="tablist" aria-label="本校管理功能">
+        <button class="btn small on" type="button" role="tab" aria-selected="true" data-school-tab="teachers">教师审批</button>
+        <button class="btn small" type="button" role="tab" aria-selected="false" data-school-tab="students">学生名册</button>
+        <button class="btn small" type="button" role="tab" aria-selected="false" data-school-tab="suggestions">建议反馈 <span id="schoolSuggestionBadge" class="unread-badge hidden" aria-label="本校未读反馈数量">0</span></button>
+        <button class="btn small" type="button" role="tab" aria-selected="false" data-school-tab="transfers">课程转让</button>
+        <button class="btn small" type="button" role="tab" aria-selected="false" data-school-tab="sessions">登录设备</button>
+        <button class="btn small" type="button" role="tab" aria-selected="false" data-school-tab="loginip">登录 IP 白名单</button>
+      </div>
+      <section data-school-panel="teachers">
+        <div class="filelist" id="schoolPendingTeachers"><div class="sch-empty">加载中…</div></div>
+      </section>
+      <section data-school-panel="students" class="hidden">
+        <div class="sch-import-grid">
+          <article class="sch-import-card"><h4>导入本校学生</h4><p class="muted"><b>默认导入当前学校</b>，Excel 无需填写学校名称；若保留学校列，只能填写本校编号或本校名称。</p><label class="admin-field"><span>学生 Excel</span><input type="file" id="schoolStudentFile" accept=".xlsx" class="input"></label><div class="admin-head-actions" style="margin-top:12px"><button class="btn small" id="btnSchoolStudentImport" type="button">导入学生</button><a class="btn small gray" href="/api/students/template.xlsx" download>下载模板</a></div></article>
+          <article class="sch-import-card"><h4>导入本校教师</h4><p class="muted"><b>默认导入当前学校</b>，Excel 学校列可留空，无需填写学校名称；若填写则须为本校。实习生仍由平台主管理员设置期限。</p><label class="admin-field"><span>教师 Excel</span><input type="file" id="schoolTeacherFile" accept=".xlsx" class="input"></label><div class="admin-head-actions" style="margin-top:12px"><button class="btn small" id="btnSchoolTeacherImport" type="button">导入教师</button><a class="btn small gray" href="/api/teachers/template.xlsx" download>下载模板</a></div></article>
+        </div>
+        <div class="sch-section" id="schoolHeadTeacherSection">
+          <div class="sch-card-head"><div><h3>班级与班主任</h3><p class="muted">班主任只能从本校在职教师中指派，一个班一位；指派后该教师可按班主任身份查看本班成绩。</p></div><button class="btn small gray" id="btnSchoolHeadRefresh" type="button">刷新</button></div>
+          <div class="filelist admin-list" id="schoolHeadTeacherList"><div class="sch-empty">加载中…</div></div>
+        </div>
+        <div class="sch-section">
+          <div class="admin-inline-form" style="flex-wrap:wrap">
+            <label class="admin-field"><span>搜索本校学生</span><input class="input" id="schoolStudentSearch" placeholder="学号 / 姓名 / 班级"></label>
+            <label class="admin-field"><span>入学年份</span><input class="input" id="schoolStudentYear" type="number" min="2000" max="2100" placeholder="全部年份"></label>
+            <label class="admin-field"><span>行政班</span><select class="input" id="schoolStudentClass"><option value="">全部班级</option></select></label>
+            <button class="btn small" id="btnSchoolStudentExport" type="button">导出筛选结果 CSV</button>
+            <button class="btn small gray" id="btnSchoolRetentionRefresh" type="button">刷新留级申请</button>
+          </div>
+          <p class="muted" style="margin:8px 0">小管理员仅能查看本校留级申请，审批由平台主管理员处理。</p>
+          <div class="filelist admin-list" id="schoolRetentionList" style="margin-bottom:14px"></div>
+          <div class="filelist admin-list" id="schoolStudentList" style="margin-top:12px"></div>
+        </div>
+      </section>
+      <section data-school-panel="suggestions" class="hidden"><div class="filelist admin-list" id="schoolSuggestionList"></div></section>
+      <section data-school-panel="transfers" class="hidden"><div class="filelist admin-list" id="schoolTransferList"></div></section>
+      <section data-school-panel="sessions" class="hidden"><div class="filelist admin-list" id="schoolSessionList"></div></section>
+      <section data-school-panel="loginip" class="hidden">
+        <h4 class="sch-section-title">申请本校登录 IP 白名单</h4>
+        <p class="muted">用于学校/教室共用出口 NAT。提交后由平台大管理员审批；批准后该 IP 不受登录频率限制和失败封禁，账号自身连续 5 次错密码锁 15 分钟仍保留。</p>
+        <div class="sch-inline-form">
+          <label><span>出口 IP 或 CIDR</span><input class="input" id="schoolLoginIpInput" maxlength="64" placeholder="203.0.113.10 或 203.0.113.0/24" autocomplete="off"></label>
+          <label><span>申请原因</span><input class="input" id="schoolLoginIpReason" maxlength="500" placeholder="例如 学校机房统一出口" autocomplete="off"></label>
+          <button class="btn small" id="btnSchoolLoginIpApply" type="button">提交申请</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0">IPv4 支持 /20～/32，IPv6 支持 /64～/128；单个 IP 会保存为 /32 或 /128。</p>
+        <span class="muted" id="schoolLoginIpMsg" aria-live="polite"></span>
+        <div class="filelist admin-list" id="schoolLoginIpList" style="margin-top:12px"><div class="sch-empty">加载中…</div></div>
+      </section>
+      <span class="muted" id="schoolOperationMsg" aria-live="polite"></span>
+    </div>
+
+    <div class="sch-card" id="schoolManagementCard">
+      <div class="sch-card-head"><div><h3>成员管理 <span class="muted" id="memberSchoolLabel" style="font-weight:400"></span></h3><p class="muted">搜索成员、调整普通角色；管理员任命与撤销由平台主管理员处理。</p></div></div>
+      <div id="memberArea"><div class="sch-empty">请先在左侧选择一所学校，管理其成员与角色。</div></div>
+      <section class="sch-ai-panel hidden" id="schoolAiPanel" aria-label="学校 AI 配置">
+        <div class="sch-card-head">
+          <div><span class="sch-eyebrow">AI CONFIGURATION</span><h3>学校 AI 分析</h3><p class="muted">仅本校小管理员可修改；关闭后分析与 AI 出题全部停用。</p></div>
+          <div class="admin-head-actions"><span class="muted" id="schoolAiLineStatus" style="font-size:12.5px"></span><span class="sch-ai-status loading" id="schoolAiStatus">读取中…</span><button class="btn small gray" id="btnSchoolAiReload" type="button">刷新</button></div>
+        </div>
+        <p class="muted" style="margin:0 0 14px">双线路：主线路走局域网 CC-Router，连接失败时自动回退到备用线路（公网 API）。API Key 只存服务端，学生端只能调用分析。</p>
+        <div class="aiconf" id="schoolAiForm">
+          <label class="aifield"><span>主线路接口地址（局域网 CC-Router）</span><input class="input" id="schoolAiBaseUrl" placeholder="http://127.0.0.1:23456/v1" autocomplete="off"></label>
+          <label class="aifield"><span>主线路模型名称</span><input class="input" id="schoolAiModel" placeholder="本机 CC-Router 提供的模型名" autocomplete="off"></label>
+          <label class="aifield"><span>主线路 API Key <em id="schoolAiKeyHint" class="muted"></em></span><input class="input" id="schoolAiKey" type="password" placeholder="本机 CC-Router 无需密钥可留空" autocomplete="new-password"></label>
+          <div style="border-top:1px dashed var(--line);padding-top:6px">
+            <p class="muted" style="margin:0"><strong>备用线路（可选）</strong>：主线路失败时自动回退，推荐填写公网 API（必须 https，如 https://api.deepseek.com/v1）。</p>
+          </div>
+          <label class="aifield"><span>备用接口地址（公网 API）</span><input class="input" id="schoolAiFallbackBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off"></label>
+          <label class="aifield"><span>备用模型名称</span><input class="input" id="schoolAiFallbackModel" placeholder="deepseek-chat / qwen-plus …" autocomplete="off"></label>
+          <label class="aifield"><span>备用 API Key <em id="schoolAiFallbackKeyHint" class="muted"></em></span><input class="input" id="schoolAiFallbackKey" type="password" placeholder="留空沿用已存备用密钥" autocomplete="new-password"></label>
+          <label class="aifield"><span>系统提示词（两条线路共用）</span><textarea class="input" id="schoolAiPrompt" rows="4"></textarea></label>
+          <label class="aifield sch-ai-toggle">
+            <span class="sch-ai-toggle-copy">
+              <span class="sch-ai-toggle-title" id="schoolAiToggleTitle">启用 AI 分析</span>
+              <span class="sch-ai-toggle-hint" id="schoolAiToggleHint">开启后本校学生可用 AI 解题分析、教师可用 AI 出题；关闭后全部停用。</span>
+            </span>
+            <span class="sch-ai-toggle-state" aria-hidden="true"><span class="st-off">已关闭</span><span class="st-on">已开启</span></span>
+            <span class="ios-switch sch-ai-switch"><input type="checkbox" id="schoolAiEnabled" role="switch" aria-labelledby="schoolAiToggleTitle" aria-describedby="schoolAiToggleHint"><span class="knob"></span></span>
+          </label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn small" id="btnSchoolAiSave" type="button">保存配置</button>
+            <button class="btn small gray" id="btnSchoolAiTest" type="button">保存并测试连接</button>
+            <span class="muted" id="schoolAiMsg" aria-live="polite" style="font-size:12.5px"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="forbidden" class="sch-wrap hidden">
+  <div class="card"><h2>无权访问</h2><p class="muted">学校管理仅平台主管理员可用。</p><p><a class="link" href="/admin">返回管理员端</a></p></div>
+</div>
+
+<script src="/site.js?v=20261218personaltheme1"></script>
+<script src="/static/about.js?v=20261222about3"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { current: null, schools: [], members: [], total: 0, keyword: '', selfId: '', isPlatformAdmin: false, isSchoolAdmin: false, canAddExistingAccount: false, aiSeq: 0, memberSeq: 0, aiBusy: false, hasPendingApplication: false };
+  var esc = function (s) { return window.CS.esc(s); };
+  var roleLabel = function (k) {
+    return ({ student: '学生', teacher: '教师', school_admin: '小管理员' })[k] || k;
+  };
+
+  function showForbidden() {
+    $('wrap').style.display = 'none';
+    $('forbidden').classList.remove('hidden');
+  }
+
+  function showApplicationError(e) {
+    $('applicationCard').classList.remove('hidden');
+    $('applicationMsg').textContent = (e && e.message) || '申请信息加载失败，请刷新重试';
+    $('btnApplySchoolAdmin').disabled = true;
+  }
+
+  async function boot() {
+    try {
+      var me = await window.CS.api('/api/auth/me');
+      if (!me || (me.role !== 'ADMIN' && me.role !== 'TEACHER')) { showForbidden(); return; }
+      state.isPlatformAdmin = me.role === 'ADMIN';
+      state.selfId = me.user_id || me.id || '';
+      $('wrap').style.display = '';
+      $('schoolRoleTag').textContent = state.isPlatformAdmin ? '平台主管理员' : (me.role === 'TEACHER' ? '教师' : '学校小管理员');
+      $('schoolScopeHint').textContent = state.isPlatformAdmin
+        ? '审批教师的小管理员申请、管理学校成员。每所学校最多 2 名小管理员；批准后保留申请人教师身份。'
+        : '提交本校小管理员申请；已获授权的教师可管理本校成员与 AI 配置。';
+      if (state.isPlatformAdmin) {
+        $('applicationCard').classList.add('hidden');
+        $('applicationsAdminCard').classList.remove('hidden');
+        $('loginIpAdminCard').classList.remove('hidden');
+        await loadSchools();
+        await loadAdminApplications();
+        await loadLoginIpAdmin();
+      } else {
+        $('createSchoolArea').classList.add('hidden');
+        try {
+          var mine = await window.CS.api('/api/schools/my-school-admin-schools');
+          state.isSchoolAdmin = !!(mine.schools || []).length;
+          $('schoolRoleTag').textContent = state.isSchoolAdmin ? '学校小管理员' : '教师';
+          await initTeacherApplication();
+        } catch (e) {
+          showApplicationError(e);
+        }
+      }
+    } catch (e) {
+      $('forbidden').classList.remove('hidden');
+      $('forbidden').querySelector('p.muted').textContent = e.message || '账号未加入有效学校，或无权访问学校管理。';
+    }
+  }
+
+  async function loadSchools() {
+    var data = state.isSchoolAdmin ? await window.CS.api('/api/schools/my-school-admin-schools') : await window.CS.api('/api/schools');
+    state.schools = data.schools || [];
+    renderSchools();
+    renderLoginIpAdminSchools();
+    if (state.schools.length) {
+      await selectSchool(state.schools[0].school_id);
+    } else {
+      $('memberArea').innerHTML = '<div class="sch-empty">请先创建第一所学校</div>';
+      $('memberSchoolLabel').textContent = '';
+      if (state.isSchoolAdmin) {
+        $('subjectApplicationList').innerHTML = '<div class="sch-empty">当前账号暂未获得具体学校的小管理员权限。</div>';
+      }
+    }
+  }
+
+  function renderSchools() {
+    var html = state.schools.map(function (s) {
+      var on = state.current === s.school_id;
+      return '<div class="sch-item' + (on ? ' on' : '') + '" data-id="' + esc(s.school_id) + '">' +
+        '<span class="nm">' + esc(s.name) + '</span>' +
+        '<span class="id">' + esc(s.school_id) + (s.active ? '' : ' · 已停用') + '</span></div>';
+    }).join('');
+    $('schoolList').innerHTML = html || '<p class="sch-empty">还没有学校，先在下方创建第一所。</p>';
+    if ($('schoolDirectoryCount')) $('schoolDirectoryCount').textContent = state.schools.length + ' 所';
+    $('schoolList').querySelectorAll('.sch-item').forEach(function (el) {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.onclick = function () { selectSchool(el.dataset.id).catch(function (e) { window.CS.toast(e.message); }); };
+      el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+    });
+  }
+
+  async function initTeacherApplication() {
+    var data = await window.CS.api('/api/schools/my-teacher-schools');
+    state.schools = data.schools || [];
+    $('applicationCard').classList.toggle('hidden', state.isSchoolAdmin);
+    $('schoolManagementCard').classList.toggle('hidden', !state.isSchoolAdmin);
+    $('schoolOperationsCard').classList.toggle('hidden', !state.isSchoolAdmin);
+    $('subjectAdminPanel').classList.toggle('hidden', !state.isSchoolAdmin);
+    if (state.isSchoolAdmin) bindSchoolOperations();
+    if (state.isSchoolAdmin) {
+      $('applicationsAdminCard').classList.add('hidden');
+      $('loginIpAdminCard').classList.add('hidden');
+      await loadSchools();
+      return;
+    }
+    $('btnApplySchoolAdmin').onclick = submitApplication;
+    if (!state.schools.length) {
+      $('applicationMsg').textContent = '你还没有可申请的教师学校，请先联系大管理员加入学校并授予教师角色。';
+      $('btnApplySchoolAdmin').disabled = true;
+      await loadMyApplications();
+      return;
+    }
+    $('applicationSchool').innerHTML = state.schools.map(function (s) {
+      return '<option value="' + esc(s.school_id) + '">' + esc(s.name) + '</option>';
+    }).join('');
+    $('subjectApplicationSchool').innerHTML = state.schools.map(function (s) {
+      return '<option value="' + esc(s.school_id) + '">' + esc(s.name) + '</option>';
+    }).join('');
+    $('btnApplySubject').onclick = submitSubjectApplication;
+    await loadMyApplications();
+    await loadMySubjectApplications();
+    // The current UI keeps school management for platform admins and approved
+    // school admins. An ordinary teacher's application must never depend on
+    // permission to read members or school AI configuration.
+  }
+
+  async function submitApplication() {
+    var button = $('btnApplySchoolAdmin'), reason = $('applicationReason').value.trim();
+    if (reason.length < 10) { $('applicationMsg').textContent = '请填写至少 10 个字的申请说明'; return; }
+    button.disabled = true; $('applicationMsg').textContent = '正在提交…';
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent($('applicationSchool').value) + '/school-admin-applications', { reason: reason });
+      $('applicationReason').value = '';
+      $('applicationMsg').textContent = '申请已提交，请等待大管理员审批';
+      await loadMyApplications();
+    } catch (e) { $('applicationMsg').textContent = e.message; }
+    finally { button.disabled = state.hasPendingApplication || !state.schools.length; }
+  }
+
+  async function loadMyApplications() {
+    try {
+      var data = await window.CS.api('/api/schools/my-school-admin-applications');
+    var list = data.applications || [];
+    state.hasPendingApplication = list.some(function (a) { return a.status === 'pending'; });
+    $('btnApplySchoolAdmin').disabled = state.hasPendingApplication || !state.schools.length;
+    $('applicationMsg').textContent = state.hasPendingApplication ? '已有待审批申请，请等待大管理员处理。' : '';
+    $('myApplications').innerHTML = list.length ? list.map(function (a) {
+        return '<div class="sch-member-row"><div class="main"><b>' + esc(a.school_name) + '</b><div class="muted">状态：' + esc(({pending:'待审批',approved:'已批准',rejected:'已拒绝'})[a.status] || a.status) + ' · ' + esc(a.created_at) + '</div><p>' + esc(a.reason) + '</p>' + (a.review_note ? '<small>审批备注：' + esc(a.review_note) + '</small>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">你还没有提交过申请。</p>';
+    } catch (e) { $('myApplications').innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; }
+  }
+
+  async function submitSubjectApplication() {
+    var schoolId = $('subjectApplicationSchool').value, subject = $('subjectApplicationName').value.trim(), reason = $('subjectApplicationReason').value.trim();
+    if (!schoolId || !subject || reason.length < 3) { $('subjectApplicationMsg').textContent = '请选择学校并填写学科和至少 3 个字的说明'; return; }
+    $('btnApplySubject').disabled = true;
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent(schoolId) + '/subject-applications', { subject: subject, reason: reason });
+      $('subjectApplicationReason').value = '';
+      $('subjectApplicationMsg').textContent = '学科申请已提交，等待本校小管理员审批';
+      await loadMySubjectApplications();
+    } catch (e) { $('subjectApplicationMsg').textContent = e.message; }
+    finally { $('btnApplySubject').disabled = false; }
+  }
+
+  async function loadMySubjectApplications() {
+    try {
+      var data = await window.CS.api('/api/schools/my-subject-applications');
+      var list = data.applications || [];
+      $('mySubjectApplications').innerHTML = list.length ? list.map(function (a) {
+        return '<div class="sch-member-row"><div class="main"><b>' + esc(a.school_name) + ' · ' + esc(a.subject) + '</b><div class="muted">状态：' + esc(({pending:'待审批',approved:'已批准',rejected:'已拒绝'})[a.status] || a.status) + ' · ' + esc(a.created_at) + '</div><p>' + esc(a.reason) + '</p>' + (a.review_note ? '<small>审批备注：' + esc(a.review_note) + '</small>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">暂无学科申请记录。</p>';
+    } catch (e) { $('mySubjectApplications').textContent = e.message; }
+  }
+
+  async function loadAdminApplications() {
+    var data = await window.CS.api('/api/admin/school-admin-applications?status=pending');
+    renderAdminApplications(data.applications || []);
+  }
+
+  function renderAdminApplications(list) {
+    $('adminApplications').innerHTML = list.length ? list.map(function (a) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(a.user_name || a.user_id) + '</b> · ' + esc(a.user_id) +
+        '<div class="muted">' + esc(a.school_name) + ' · ' + esc(a.created_at) + '</div><p>' + esc(a.reason) + '</p></div>' +
+        '<div><button class="btn small" data-review="approve" data-id="' + a.application_id + '">批准</button> ' +
+        '<button class="btn small gray" data-review="reject" data-id="' + a.application_id + '">拒绝</button></div></div>';
+    }).join('') : '<div class="sch-empty">暂无待审批申请</div>';
+    $('adminApplications').querySelectorAll('[data-review]').forEach(function (button) {
+      button.onclick = function () { reviewApplication(button); };
+    });
+  }
+
+  async function reviewApplication(button) {
+    var approve = button.dataset.review === 'approve';
+    if (approve && !(await window.CS.confirm('确认批准？该教师将保留教师身份，并获得本校小管理员权限。'))) return;
+    var note = await window.CS.prompt({ title: approve ? '批准小管理员申请' : '拒绝小管理员申请', label: '审批备注（选填，会写入审计）', value: '' });
+    if (note == null) return;
+    button.disabled = true;
+    try {
+      await window.CS.post('/api/admin/school-admin-applications/' + encodeURIComponent(button.dataset.id) + '/review', { approve: approve, note: String(note).trim() });
+      window.CS.toast(approve ? '已批准并授予小管理员权限' : '已拒绝申请');
+      await loadAdminApplications();
+      await loadMembers();
+    } catch (e) { window.CS.toast(e.message); button.disabled = false; }
+  }
+
+  function loginIpDisplay(value) {
+    return String(value == null ? '' : value).replace(/\/32$/, '').replace(/\/128$/, '');
+  }
+
+  function loginIpStatusLabel(status) {
+    return ({ pending: '待审批', approved: '已生效', rejected: '已驳回' })[status] || status;
+  }
+
+  function renderLoginIpAdminSchools() {
+    var select = $('loginIpAdminSchool');
+    if (!select) return;
+    var current = select.value;
+    select.innerHTML = state.schools.map(function (s) {
+      return '<option value="' + esc(s.school_id) + '">' + esc(s.name) + '（' + esc(s.school_id) + '）</option>';
+    }).join('') || '<option value="">暂无可用学校</option>';
+    if (state.schools.some(function (s) { return s.school_id === current; })) select.value = current;
+  }
+
+  async function loadLoginIpAdmin() {
+    try {
+      var res = await Promise.all([
+        window.CS.api('/api/admin/login-ip-whitelist?status=pending'),
+        window.CS.api('/api/admin/login-ip-whitelist?status=all')
+      ]);
+      renderLoginIpAdminPending(res[0].entries || []);
+      renderLoginIpAdminEntries(res[1].entries || []);
+    } catch (e) {
+      $('loginIpAdminPending').innerHTML = '<div class="sch-empty">加载失败：' + esc(e.message) + '</div>';
+      $('loginIpAdminEntries').innerHTML = '<div class="sch-empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderLoginIpAdminPending(list) {
+    $('loginIpAdminPending').innerHTML = list.length ? list.map(function (e) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(loginIpDisplay(e.ip_cidr)) + '</b>' +
+        '<div class="muted">' + esc(e.school_name) + '（' + esc(e.school_id) + '） · 申请人 ' + esc(e.requested_by_name || e.requested_by) + ' · ' + esc(e.created_at) + '</div>' +
+        '<p>' + esc(e.reason) + '</p></div>' +
+        '<div><button class="btn small" data-loginip-review="approve" data-id="' + e.entry_id + '">批准</button> ' +
+        '<button class="btn small gray" data-loginip-review="reject" data-id="' + e.entry_id + '">拒绝</button></div></div>';
+    }).join('') : '<div class="sch-empty">暂无待审批的登录 IP 白名单申请</div>';
+    $('loginIpAdminPending').querySelectorAll('[data-loginip-review]').forEach(function (button) {
+      button.onclick = function () { reviewLoginIp(button); };
+    });
+  }
+
+  function renderLoginIpAdminEntries(list) {
+    $('loginIpAdminEntries').innerHTML = list.length ? list.map(function (e) {
+      var actions = e.status === 'approved'
+        ? '<button class="btn small danger" data-loginip-remove="' + e.entry_id + '">移除白名单</button>'
+        : '';
+      var note = e.review_note ? '<small>审批备注：' + esc(e.review_note) + '</small>' : '';
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(loginIpDisplay(e.ip_cidr)) + '</b>' +
+        '<div class="muted">' + esc(e.school_name) + ' · ' + esc(loginIpStatusLabel(e.status)) + ' · 申请 ' + esc(e.requested_by_name || e.requested_by) + ' · ' + esc(e.created_at) + '</div>' +
+        '<p>' + esc(e.reason) + '</p>' + note + '</div>' +
+        (actions ? '<div>' + actions + '</div>' : '') + '</div>';
+    }).join('') : '<div class="sch-empty">暂无登录 IP 白名单记录</div>';
+    $('loginIpAdminEntries').querySelectorAll('[data-loginip-remove]').forEach(function (button) {
+      button.onclick = function () { removeLoginIp(button); };
+    });
+  }
+
+  async function reviewLoginIp(button) {
+    var approve = button.dataset.loginipReview === 'approve';
+    var note = await window.CS.prompt({
+      title: approve ? '批准登录 IP 白名单' : '拒绝登录 IP 白名单',
+      label: '审批备注（选填，会写入审计）',
+      value: ''
+    });
+    if (note == null) return;
+    button.disabled = true;
+    try {
+      await window.CS.post('/api/admin/login-ip-whitelist-applications/' + encodeURIComponent(button.dataset.id) + '/review', { approve: approve, note: String(note).trim() });
+      $('loginIpAdminMsg').textContent = '';
+      window.CS.toast(approve ? '已批准，白名单立即生效' : '已拒绝申请');
+      await loadLoginIpAdmin();
+    } catch (e) { window.CS.toast(e.message); button.disabled = false; }
+  }
+
+  async function addLoginIpDirect() {
+    var schoolId = $('loginIpAdminSchool').value;
+    var ip = $('loginIpAdminInput').value.trim();
+    var reason = $('loginIpAdminReason').value.trim();
+    var msg = $('loginIpAdminMsg');
+    if (!schoolId) { msg.textContent = '请先选择学校'; return; }
+    if (!ip) { msg.textContent = '请填写出口 IP 或 CIDR'; return; }
+    var button = $('btnLoginIpAdminAdd');
+    button.disabled = true;
+    msg.textContent = '正在添加…';
+    try {
+      await window.CS.post('/api/admin/schools/' + encodeURIComponent(schoolId) + '/login-ip-whitelist', { ip_cidr: ip, reason: reason });
+      $('loginIpAdminInput').value = '';
+      $('loginIpAdminReason').value = '';
+      msg.textContent = '已添加并立即生效';
+      window.CS.toast('登录 IP 白名单已添加并生效');
+      await loadLoginIpAdmin();
+    } catch (e) { msg.textContent = '添加失败：' + e.message; }
+    finally { button.disabled = false; }
+  }
+
+  async function removeLoginIp(button) {
+    if (!await window.CS.confirm('确认移除该登录 IP 白名单？移除后该 IP 将恢复登录限流与失败封禁。')) return;
+    var note = await window.CS.prompt({ title: '移除登录 IP 白名单', label: '移除原因（选填，会写入审计）', value: '' });
+    if (note == null) return;
+    button.disabled = true;
+    try {
+      await window.CS.del('/api/admin/login-ip-whitelist/' + encodeURIComponent(button.dataset.loginipRemove) + '?note=' + encodeURIComponent(String(note).trim()));
+      window.CS.toast('已移除白名单，立即生效');
+      await loadLoginIpAdmin();
+    } catch (e) { window.CS.toast(e.message); button.disabled = false; }
+  }
+
+  async function loadSchoolLoginIp() {
+    if (!state.current) return;
+    var schoolId = state.current;
+    try {
+      var data = await window.CS.api(schoolBase('/login-ip-whitelist'));
+      if (state.current !== schoolId) return;
+      $('schoolLoginIpList').innerHTML = (data.entries || []).map(function (e) {
+        return '<div class="sch-member-row"><div class="main"><b>' + esc(loginIpDisplay(e.ip_cidr)) + '</b>' +
+          '<div class="muted">' + esc(loginIpStatusLabel(e.status)) + ' · 申请 ' + esc(e.requested_by_name || e.requested_by) + ' · ' + esc(e.created_at) + '</div>' +
+          '<p>' + esc(e.reason) + '</p>' + (e.review_note ? '<small>审批备注：' + esc(e.review_note) + '</small>' : '') + '</div></div>';
+      }).join('') || '<div class="sch-empty">本校还没有登录 IP 白名单记录</div>';
+    } catch (e) {
+      if (state.current === schoolId) $('schoolLoginIpList').innerHTML = '<div class="sch-empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+
+  async function submitSchoolLoginIp() {
+    var schoolId = state.current;
+    var ip = $('schoolLoginIpInput').value.trim();
+    var reason = $('schoolLoginIpReason').value.trim();
+    var msg = $('schoolLoginIpMsg');
+    if (!schoolId) { msg.textContent = '请先选择学校'; return; }
+    if (!ip) { msg.textContent = '请填写出口 IP 或 CIDR'; return; }
+    if (reason.length < 2) { msg.textContent = '请填写至少 2 个字的申请原因'; return; }
+    var button = $('btnSchoolLoginIpApply');
+    button.disabled = true;
+    msg.textContent = '正在提交…';
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent(schoolId) + '/login-ip-whitelist-applications', { ip_cidr: ip, reason: reason });
+      $('schoolLoginIpInput').value = '';
+      $('schoolLoginIpReason').value = '';
+      msg.textContent = '申请已提交，等待平台大管理员审批';
+      window.CS.toast('登录 IP 白名单申请已提交');
+      await loadSchoolLoginIp();
+    } catch (e) { msg.textContent = '提交失败：' + e.message; }
+    finally { button.disabled = false; }
+  }
+
+  async function selectSchool(id) {
+    state.current = id;
+    state.aiSeq += 1;
+    state.memberSeq += 1;
+    state.aiBusy = false;
+    $('btnSchoolAiSave').disabled = false;
+    $('btnSchoolAiTest').disabled = false;
+    state.keyword = '';
+    var s = state.schools.filter(function (x) { return x.school_id === id; })[0];
+    $('memberSchoolLabel').textContent = s ? '· ' + s.name : '';
+    renderSchools();
+    $('memberArea').innerHTML = '<p class="muted">加载成员…</p>';
+    $('schoolAiPanel').classList.add('hidden');
+      await loadMembers();
+      await loadSchoolStudentClasses();
+      await loadSchoolRetentions();
+      await loadSchoolAi();
+      await loadSubjectApplications();
+      if (state.isSchoolAdmin) await loadSchoolOperations();
+  }
+
+  function schoolBase(path) { return '/api/schools/' + encodeURIComponent(state.current) + path; }
+  function bindSchoolOperations() {
+    document.querySelectorAll('[data-school-tab]').forEach(function (button) {
+      button.onclick = function () {
+        document.querySelectorAll('[data-school-tab]').forEach(function (b) {
+          var selected = b === button;
+          b.classList.toggle('on', selected);
+          b.classList.toggle('gray', false);
+          b.setAttribute('aria-selected', selected ? 'true' : 'false');
+        });
+        document.querySelectorAll('[data-school-panel]').forEach(function (panel) {
+          panel.classList.toggle('hidden', panel.dataset.schoolPanel !== button.dataset.schoolTab);
+        });
+        loadSchoolOperations();
+      };
+    });
+    $('btnSchoolStudentImport').onclick = function () { schoolUpload('schoolStudentFile', schoolBase('/students/import')); };
+    $('btnSchoolTeacherImport').onclick = function () { schoolUpload('schoolTeacherFile', schoolBase('/teachers/import')); };
+    $('btnSchoolLoginIpApply').onclick = submitSchoolLoginIp;
+    $('schoolStudentSearch').oninput = function () {
+      clearTimeout(window._schoolStudentSearchT);
+      window._schoolStudentSearchT = setTimeout(function () { loadSchoolStudents(); }, 250);
+    };
+    $('schoolStudentYear').onchange = loadSchoolStudents;
+    $('schoolStudentClass').onchange = loadSchoolStudents;
+    $('btnSchoolRetentionRefresh').onclick = loadSchoolRetentions;
+    $('btnSchoolHeadRefresh').onclick = loadSchoolHeadTeachers;
+    $('btnSchoolStudentExport').onclick = async function () {
+      if (!state.current) return;
+      var year = $('schoolStudentYear').value.trim();
+      if (year && (!/^\d{4}$/.test(year) || Number(year) < 2000 || Number(year) > 2100)) { window.CS.toast('入学年份应为 2000～2100 的四位数字'); return; }
+      var params = new URLSearchParams();
+      if (year) params.set('enrollment_year', year);
+      var classId = $('schoolStudentClass').value;
+      if (classId) params.set('class_id', classId);
+      this.disabled = true;
+      try {
+        var res = await fetch(schoolBase('/students/export.csv?' + params.toString()), { headers: CS.headers() });
+        if (!res.ok) {
+          var data = await res.json().catch(function () { return {}; });
+          throw new Error(data.error || data.message || ('HTTP ' + res.status));
+        }
+        var url = URL.createObjectURL(await res.blob());
+        var a = document.createElement('a'); a.href = url; a.download = '本校学生名册.csv';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      } catch (e) { window.CS.toast('导出失败：' + e.message); }
+      finally { this.disabled = false; }
+    };
+  }
+
+  async function loadSchoolStudentClasses() {
+    var select = $('schoolStudentClass');
+    if (!select || !state.current) return;
+    var schoolId = state.current, current = select.value;
+    select.innerHTML = '<option value="">全部班级</option>';
+    try {
+      var data = await window.CS.api(schoolBase('/classes'));
+      if (state.current !== schoolId) return;
+      (data.classes || []).filter(function (c) { return c.status === 'active' && c.class_type === 'homeroom'; }).forEach(function (c) {
+        var option = document.createElement('option'); option.value = c.id;
+        option.textContent = c.class_name + '（' + c.enrollment_year + ' 级）'; select.appendChild(option);
+      });
+      select.value = Array.prototype.some.call(select.options, function (o) { return o.value === current; }) ? current : '';
+    } catch (e) { window.CS.toast('加载本校班级失败：' + e.message); }
+  }
+
+  async function loadSchoolHeadTeachers() {
+    var box = $('schoolHeadTeacherList');
+    if (!box || !state.current) return;
+    var schoolId = state.current;
+    try {
+      var res = await Promise.all([
+        window.CS.api(schoolBase('/classes')),
+        window.CS.api(schoolBase('/teachers'))
+      ]);
+      if (state.current !== schoolId) return;
+      var classes = (res[0].classes || []).filter(function (c) { return c.status === 'active'; });
+      var teachers = res[1].teachers || [];
+      if (!classes.length) { box.innerHTML = '<div class="sch-empty">本校暂无活跃班级</div>'; return; }
+      box.innerHTML = classes.map(function (c) {
+        var opts = '<option value="">未指派</option>' + teachers.map(function (t) {
+          return '<option value="' + esc(t.user_id) + '"' + (t.user_id === c.head_teacher_id ? ' selected' : '') + '>' +
+            esc(t.real_name || t.user_id) + '（' + esc(t.user_id) + '）</option>';
+        }).join('');
+        return '<div class="sch-member-row"><div class="main"><b>' + esc(c.class_name) + '</b>' +
+          '<div class="muted">' + esc(c.enrollment_year || '—') + ' 级 · ' + (c.student_count || 0) + ' 人' +
+          (teachers.length ? '' : ' · 本校暂无在职教师，无法指派') + '</div></div>' +
+          '<div class="admin-head-actions">' +
+            '<select class="input" data-ht-select="' + esc(c.id) + '" aria-label="' + esc(c.class_name) + ' 班主任" style="min-width:180px">' + opts + '</select>' +
+            '<button class="btn small" data-ht-save="' + esc(c.id) + '" type="button">保存</button>' +
+          '</div></div>';
+      }).join('');
+      box.querySelectorAll('[data-ht-save]').forEach(function (btn) {
+        btn.onclick = async function () {
+          var cid = btn.dataset.htSave;
+          var sel = box.querySelector('[data-ht-select="' + cid + '"]');
+          var tid = sel ? sel.value : '';
+          btn.disabled = true;
+          try {
+            await window.CS.api(schoolBase('/classes/' + encodeURIComponent(cid) + '/head-teacher'), {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ teacher_id: tid || null })
+            });
+            window.CS.toast(tid ? '已指派班主任' : '已取消班主任');
+          } catch (e) { window.CS.toast('保存失败：' + e.message); }
+          btn.disabled = false;
+        };
+      });
+    } catch (e) { box.innerHTML = '<div class="sch-empty">加载班级失败：' + esc(e.message) + '</div>'; }
+  }
+
+  async function loadSchoolRetentions() {
+    var box = $('schoolRetentionList');
+    if (!box || !state.current) return;
+    var schoolId = state.current;
+    try {
+      var data = await window.CS.api(schoolBase('/retentions'));
+      if (state.current !== schoolId) return;
+      var labels = { PENDING: '待审批', APPROVED: '已批准', REJECTED: '已驳回' };
+      box.innerHTML = (data.retentions || []).map(function (a) {
+        return '<div class="sch-member-row"><div class="main"><b>' + esc(a.student_name || '未填写姓名') + ' · ' + esc(a.student_no) + '</b>' +
+          '<div class="muted">' + esc(labels[a.status] || a.status) + ' · ' + esc(a.applicant_name || a.applicant_id) + ' · ' + esc(a.current_cohort) + ' 届 → ' + esc(a.target_cohort) + ' 届 · ' + esc(a.target_class_name || a.target_class_id) + '</div>' +
+          '<p>' + esc(a.reason) + '</p>' +
+          (a.review_note ? '<small>审批备注：' + esc(a.review_note) + '</small>' : '') + '</div></div>';
+      }).join('') || '<div class="sch-empty">本校暂无留级申请</div>';
+    } catch (e) { box.innerHTML = '<div class="sch-empty">加载失败：' + esc(e.message) + '</div>'; }
+  }
+
+  async function schoolUpload(inputId, endpoint) {
+    var input = $(inputId), file = input.files && input.files[0];
+    if (!file) { window.CS.toast('请先选择 Excel 文件'); return; }
+    var schoolId = state.current, body = new FormData();
+    body.append('file', file);
+    $('schoolOperationMsg').textContent = '正在导入，请稍候…';
+    try {
+      var result = await fetch(endpoint, { method: 'POST', headers: CS.headers(), body: body });
+      var data = await result.json();
+      if (!result.ok) throw new Error(data.error || data.message || '导入失败');
+      if (state.current !== schoolId) return;
+      $('schoolOperationMsg').textContent = '导入完成：新增 ' + ((data.created || []).length) + '，跳过 ' + ((data.skipped || []).length) + '，失败 ' + ((data.errors || []).length) + '。';
+      if ((data.errors || []).length) $('schoolOperationMsg').textContent += ' ' + data.errors.slice(0, 5).join('；');
+      input.value = '';
+      await loadSchoolStudents();
+    } catch (e) {
+      $('schoolOperationMsg').textContent = e.message || '导入失败';
+    }
+  }
+
+  setInterval(refreshSchoolSuggestionBadge, 20000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshSchoolSuggestionBadge();
+  });
+
+  async function loadSchoolOperations() {
+    if (!state.current) return;
+    var schoolId = state.current;
+    await Promise.all([
+      loadSchoolPendingTeachers(),
+      loadSchoolStudents(),
+      loadSchoolHeadTeachers(),
+      loadSchoolSuggestions(),
+      loadSchoolTransfers(),
+      loadSchoolSessions(),
+      loadSchoolLoginIp(),
+    ]);
+    if (state.current === schoolId) $('operationsSchoolLabel').textContent = '· ' + ((state.schools.filter(function (s) { return s.school_id === schoolId; })[0] || {}).name || '');
+  }
+
+  async function loadSchoolPendingTeachers() {
+    var schoolId = state.current;
+    var data = await window.CS.api(schoolBase('/teachers/pending'));
+    if (state.current !== schoolId) return;
+    $('schoolPendingTeachers').innerHTML = (data.teachers || []).map(function (t) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(t.user_id) + '</b> · ' + esc(t.real_name) +
+        '<div class="muted">' + esc(t.school) + '</div></div><div>' +
+        '<button class="btn small" data-school-teacher-ok="' + esc(t.user_id) + '">批准</button> ' +
+        '<button class="btn small gray" data-school-teacher-no="' + esc(t.user_id) + '">拒绝</button></div></div>';
+    }).join('') || '<div class="sch-empty">本校暂无待审批教师</div>';
+    $('schoolPendingTeachers').querySelectorAll('[data-school-teacher-ok]').forEach(function (b) {
+      b.onclick = function () { reviewSchoolTeacher(b, true); };
+    });
+    $('schoolPendingTeachers').querySelectorAll('[data-school-teacher-no]').forEach(function (b) {
+      b.onclick = function () { reviewSchoolTeacher(b, false); };
+    });
+  }
+
+  async function reviewSchoolTeacher(button, approve) {
+    var schoolId = state.current, uid = button.dataset.schoolTeacherOk || button.dataset.schoolTeacherNo;
+    if (!approve && !await window.CS.confirm('确认拒绝该校教师的注册申请？')) return;
+    button.disabled = true;
+    try {
+      await window.CS.post(schoolBase('/teachers/' + encodeURIComponent(uid) + (approve ? '/approve' : '/reject')), {});
+      await loadSchoolPendingTeachers();
+      window.CS.toast(approve ? '已批准并加入本校教师' : '已拒绝');
+    } catch (e) { window.CS.toast(e.message); button.disabled = false; }
+  }
+
+  async function loadSchoolStudents() {
+    if (!state.current) return;
+    var schoolId = state.current;
+    var data = await window.CS.api(schoolBase('/students?limit=100&keyword=' + encodeURIComponent($('schoolStudentSearch').value.trim())));
+    if (state.current !== schoolId) return;
+    var year = $('schoolStudentYear').value.trim(), classId = $('schoolStudentClass').value;
+    var students = (data.students || []).filter(function (s) {
+      return (!year || Number(s.enrollment_year) === Number(year)) && (!classId || String(s.class_id) === classId);
+    });
+    $('schoolStudentList').innerHTML = students.map(function (s) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(s.student_name || '未填写姓名') + '</b> · ' + esc(s.student_no) +
+        '<div class="muted">' + esc(s.class_name) + ' · ' + esc(s.enrollment_year) + ' 年入学</div></div>' +
+        '<button class="btn small danger" data-school-student-del="' + s.id + '">删除</button></div>';
+    }).join('') || '<div class="sch-empty">本校暂无学生</div>';
+    $('schoolStudentList').querySelectorAll('[data-school-student-del]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!await window.CS.confirm('仅删除本校该学生，确认继续？')) return;
+        try {
+          await window.CS.post(schoolBase('/students/delete'), { ids: [Number(b.dataset.schoolStudentDel)] });
+          await loadSchoolStudents();
+        } catch (e) { window.CS.toast(e.message); }
+      };
+    });
+  }
+
+  function renderSchoolSuggestionBadge(count) {
+    var badge = $('schoolSuggestionBadge');
+    if (!badge) return;
+    var n = Math.max(0, Number(count) || 0);
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.classList.toggle('hidden', n <= 0);
+    badge.setAttribute('aria-label', n + ' 条本校未读反馈');
+  }
+
+  async function refreshSchoolSuggestionBadge() {
+    if (!state.current || document.hidden) return;
+    var schoolId = state.current;
+    try {
+      var data = await window.CS.api(schoolBase('/suggestions/unread-count'));
+      if (state.current === schoolId) renderSchoolSuggestionBadge(data.unread_count);
+    } catch (e) { /* 网络抖动不清除已有红点 */ }
+  }
+
+  async function loadSchoolSuggestions() {
+    var schoolId = state.current;
+    var data = await window.CS.api(schoolBase('/suggestions?status=all'));
+    if (state.current !== schoolId) return;
+    renderSchoolSuggestionBadge(data.unread_count || 0);
+    $('schoolSuggestionList').innerHTML = (data.suggestions || []).map(function (s) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(s.teacher_name) + '</b> · ' + esc(s.category) +
+        '<div class="muted">' + esc(s.status === 'PENDING' ? '待处理' : '已处理') + ' · ' + esc(s.created_at) + '</div><p>' + esc(s.content) + '</p></div>' +
+        '<button class="btn small gray" data-school-suggestion="' + esc(s.id) + '" data-next="' + (s.status === 'PENDING' ? 'HANDLED' : 'PENDING') + '">' +
+        (s.status === 'PENDING' ? '标记已处理' : '重新打开') + '</button></div>';
+    }).join('') || '<div class="sch-empty">暂无提交给本校小管理员的建议</div>';
+    $('schoolSuggestionList').querySelectorAll('[data-school-suggestion]').forEach(function (b) {
+      b.onclick = async function () {
+        try {
+          await window.CS.post(schoolBase('/suggestions/' + encodeURIComponent(b.dataset.schoolSuggestion) + '/status'), { status: b.dataset.next });
+          await loadSchoolSuggestions();
+        } catch (e) { window.CS.toast(e.message); }
+      };
+    });
+  }
+
+  async function loadSchoolTransfers() {
+    var schoolId = state.current;
+    var data = await window.CS.api(schoolBase('/transfers'));
+    if (state.current !== schoolId) return;
+    $('schoolTransferList').innerHTML = (data.transfers || []).map(function (t) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(t.course_title) + '</b>' +
+        '<div class="muted">' + esc(t.from_name) + ' → ' + esc(t.to_name) + ' · ' + esc(t.status) + '</div><p>' + esc(t.note) + '</p></div>' +
+        (t.status === 'PENDING' ? '<div><button class="btn small" data-school-transfer-ok="' + esc(t.id) + '">批准</button> ' +
+        '<button class="btn small gray" data-school-transfer-no="' + esc(t.id) + '">拒绝</button></div>' : '') + '</div>';
+    }).join('') || '<div class="sch-empty">本校暂无课程转让申请</div>';
+    $('schoolTransferList').querySelectorAll('[data-school-transfer-ok]').forEach(function (b) { b.onclick = function () { reviewSchoolTransfer(b, true); }; });
+    $('schoolTransferList').querySelectorAll('[data-school-transfer-no]').forEach(function (b) { b.onclick = function () { reviewSchoolTransfer(b, false); }; });
+  }
+
+  async function reviewSchoolTransfer(button, approve) {
+    var note = approve ? '' : await window.CS.prompt({ title: '拒绝课程转让', label: '备注（选填）', value: '' });
+    if (note == null) return;
+    button.disabled = true;
+    try {
+      await window.CS.post(schoolBase('/transfers/' + encodeURIComponent(button.dataset.schoolTransferOk || button.dataset.schoolTransferNo) + (approve ? '/approve' : '/reject')), { note: String(note || '').trim() });
+      await loadSchoolTransfers();
+      window.CS.toast(approve ? '已批准课程转让' : '已拒绝');
+    } catch (e) { window.CS.toast(e.message); button.disabled = false; }
+  }
+
+  async function loadSchoolSessions() {
+    var schoolId = state.current;
+    var data = await window.CS.api(schoolBase('/sessions?limit=200'));
+    if (state.current !== schoolId) return;
+    $('schoolSessionList').innerHTML = (data.sessions || []).map(function (s) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(s.user_id) + '</b> · ' + esc(s.device_label) +
+        '<div class="muted">' + esc(s.ip) + ' · 最近活跃 ' + esc(s.last_seen_at) + '</div></div>' +
+        '<button class="btn small danger" data-school-session="' + esc(s.sid) + '">强制下线</button></div>';
+    }).join('') || '<div class="sch-empty">本校暂无在线设备</div>';
+    $('schoolSessionList').querySelectorAll('[data-school-session]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!await window.CS.confirm('确认强制下线该设备？')) return;
+        try {
+          await window.CS.del(schoolBase('/sessions/' + encodeURIComponent(b.dataset.schoolSession)));
+          await loadSchoolSessions();
+        } catch (e) { window.CS.toast(e.message); }
+      };
+    });
+  }
+
+  async function loadSubjectApplications() {
+    if (!state.isSchoolAdmin || !state.current) return;
+    var schoolId = state.current;
+    var data = await window.CS.api('/api/schools/' + encodeURIComponent(schoolId) + '/subject-applications');
+    if (schoolId !== state.current) return;
+    var label = state.schools.filter(function (s) { return s.school_id === schoolId; })[0];
+    $('subjectSchoolLabel').textContent = label ? '· ' + label.name : '';
+    $('subjectApplicationList').innerHTML = (data.applications || []).length ? data.applications.map(function (a) {
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(a.teacher_id) + '</b> · ' + esc(a.subject) +
+        '<div class="muted">状态：' + esc(({pending:'待审批',approved:'已批准',rejected:'已拒绝'})[a.status] || a.status) + ' · ' + esc(a.created_at) + '</div><p>' + esc(a.reason) + '</p>' +
+        (a.review_note ? '<small>审批备注：' + esc(a.review_note) + '</small>' : '') + '</div>' +
+        (a.status === 'pending' ? '<div><button class="btn small" data-subject-review="approve" data-id="' + a.application_id + '">批准</button> ' +
+        '<button class="btn small gray" data-subject-review="reject" data-id="' + a.application_id + '">拒绝</button></div>' : '') + '</div>';
+    }).join('') : '<div class="sch-empty">暂无学科申请</div>';
+    $('subjectApplicationList').querySelectorAll('[data-subject-review]').forEach(function (button) {
+      button.onclick = function () { reviewSubjectApplication(button); };
+    });
+  }
+
+  async function reviewSubjectApplication(button) {
+    var approve = button.dataset.subjectReview === 'approve';
+    var note = await window.CS.prompt({ title: approve ? '批准学科申请' : '拒绝学科申请', label: '审批备注（选填）', value: '' });
+    if (note == null) return;
+    button.disabled = true;
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent(state.current) + '/subject-applications/' + encodeURIComponent(button.dataset.id) + '/review', { approve: approve, note: String(note).trim() });
+      await loadSubjectApplications();
+      window.CS.toast(approve ? '已批准学科申请' : '已拒绝学科申请');
+    } catch (e) { window.CS.toast(e.message); button.disabled = false; }
+  }
+
+  async function saveSchoolSubject(grant) {
+    if (!state.current) return;
+    var teacher = $('subjectTeacherId').value.trim(), subject = $('subjectName').value.trim();
+    if (!teacher || !subject) { window.CS.toast('请填写教师工号和学科'); return; }
+    try {
+      var endpoint = '/api/schools/' + encodeURIComponent(state.current) + '/teachers/' + encodeURIComponent(teacher) + '/subjects';
+      if (grant) await window.CS.put(endpoint, { subject: subject, qualified: true });
+      else {
+        var current = await window.CS.api(endpoint);
+        if ((current.subjects || []).some(function (q) { return q.subject === subject; })) {
+          await window.CS.put(endpoint, { subject: subject, qualified: false });
+        }
+      }
+      await readSchoolSubjects();
+      window.CS.toast('本校教师学科已更新');
+    } catch (e) { window.CS.toast(e.message); }
+  }
+
+  async function readSchoolSubjects() {
+    if (!state.current || !$('subjectTeacherId').value.trim()) return;
+    try {
+      var data = await window.CS.api('/api/schools/' + encodeURIComponent(state.current) + '/teachers/' + encodeURIComponent($('subjectTeacherId').value.trim()) + '/subjects');
+      $('schoolSubjectState').innerHTML = (data.subjects || []).length ? data.subjects.map(function (q) {
+        return '<div class="sch-member-row">' + esc(q.subject) + '</div>';
+      }).join('') : '<p class="muted">该教师在本校暂无学科资格。</p>';
+    } catch (e) { $('schoolSubjectState').textContent = e.message; }
+  }
+
+  async function loadMembers(keepFocus) {
+    if (!state.current) return;
+    var schoolId = state.current, seq = ++state.memberSeq;
+    state.canAddExistingAccount = false;
+    var data = await window.CS.api('/api/schools/' + encodeURIComponent(schoolId) + '/members?keyword=' + encodeURIComponent(state.keyword) + '&limit=200');
+    var capability = await window.CS.api('/api/schools/' + encodeURIComponent(schoolId) + '/capabilities');
+    if (state.current !== schoolId || seq !== state.memberSeq) return;
+    state.canAddExistingAccount = !!capability.can_add_existing_account;
+    state.members = data.members || [];
+    state.total = data.total || 0;
+    renderMembers(keepFocus);
+  }
+
+  function renderMembers(keepFocus) {
+    var rows = state.members.map(function (m) {
+      var roles = (m.roles || []).map(function (r) {
+        return '<span class="sch-role' + (r === 'school_admin' ? ' admin' : '') + '">' + esc(roleLabel(r)) + '</span>';
+      }).join(' ') || '<span class="muted">无角色</span>';
+      var btns = '';
+      if (!(m.roles || []).includes('school_admin') && m.user_id !== state.selfId) {
+        btns = '<button class="btn small gray" data-act="teacher" data-uid="' + esc(m.user_id) + '">+教师</button> ' +
+               '<button class="btn small gray" data-act="student" data-uid="' + esc(m.user_id) + '">+学生</button> ' +
+               '<button class="btn small danger" data-act="revoke" data-uid="' + esc(m.user_id) + '">撤销普通角色…</button>';
+      }
+      return '<div class="sch-member-row"><div class="main"><b>' + esc(m.user_id) + '</b><div>' + roles +
+        (m.active ? '' : ' <span class="sch-role off">未激活</span>') + '</div></div><div class="ops">' + btns + '</div></div>';
+    }).join('');
+
+    $('memberArea').innerHTML =
+      '<div class="sch-member-toolbar">' +
+        '<input class="input" id="memberSearch" placeholder="按账号搜索成员" aria-label="搜索本校成员">' +
+        '<button class="btn small gray" id="btnMemberRefresh" type="button">刷新</button>' +
+        '<span class="sch-member-count">共 ' + state.total + ' 人</span>' +
+      '</div>' +
+      (state.canAddExistingAccount ? '<div class="admin-notice" style="margin-bottom:12px"><span class="admin-notice-icon" aria-hidden="true">+</span><div class="admin-inline-form"><label class="admin-field"><span>已有平台账号</span><input class="input" id="addMemberId" placeholder="输入平台账号" maxlength="32"></label><button class="btn small" id="btnAddMember" type="button">加入本校</button></div></div>' : '<div class="admin-notice" style="margin-bottom:12px"><span class="admin-notice-icon" aria-hidden="true">i</span><p>「将已有平台账号加入本校」需平台主管理员单独特批；日常师生请使用导入功能。</p></div>') +
+      '<div class="sch-member-list">' + (rows || '<div class="sch-empty">本校还没有成员</div>') + '</div>';
+
+    $('memberSearch').value = state.keyword;
+    if (keepFocus) {
+      $('memberSearch').focus();
+      try { $('memberSearch').setSelectionRange(state.keyword.length, state.keyword.length); } catch (e) {}
+    }
+    $('memberSearch').oninput = function () {
+      state.keyword = this.value.trim();
+      clearTimeout(window._schSearchT);
+      window._schSearchT = setTimeout(function () {
+        loadMembers(true).catch(function (e) { window.CS.toast(e.message); });
+      }, 250);
+    };
+    $('btnMemberRefresh').onclick = function () { loadMembers().catch(function (e) { window.CS.toast(e.message); }); };
+    if ($('btnAddMember')) $('btnAddMember').onclick = addMember;
+    $('memberArea').querySelectorAll('[data-act]').forEach(function (b) {
+      b.onclick = function () {
+        var act = b.dataset.act, uid = b.dataset.uid;
+        if (!state.isPlatformAdmin) { window.CS.toast('角色授予与撤销仅限平台主管理员'); return; }
+        if (act === 'teacher' || act === 'student') grantRole(uid, act);
+        else revokeRole(uid);
+      };
+    });
+  }
+
+  async function addMember() {
+    var uid = $('addMemberId').value.trim();
+    if (!uid) { window.CS.toast('请填写账号'); return; }
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent(state.current) + '/members', { user_id: uid });
+      window.CS.toast('已加入');
+      $('addMemberId').value = '';
+      await loadMembers();
+    } catch (e) { window.CS.toast(e.message); }
+  }
+
+  async function grantRole(uid, which) {
+    var role = which === 'teacher' ? 'teacher' : 'student';
+    var reason = await window.CS.prompt({
+      title: '确认授予角色 · ' + roleLabel(role),
+      label: '目标账号：' + uid,
+      hint: '请填写变更原因（会写入审计）',
+      value: state.isPlatformAdmin ? '主管理员人工调整' : '本校小管理员人工调整'
+    });
+    if (reason == null || !String(reason).trim()) return;
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent(state.current) + '/members/' + encodeURIComponent(uid) + '/roles', {
+        role: role, action: 'grant', reason: String(reason).trim()
+      });
+      window.CS.toast('已授予 ' + roleLabel(role));
+      await loadMembers();
+    } catch (e) { window.CS.toast(e.message); }
+  }
+
+  async function revokeRole(uid) {
+    var m = state.members.filter(function (x) { return x.user_id === uid; })[0];
+    if (!m || !(m.roles || []).length) { window.CS.toast('该成员没有可撤销的角色'); return; }
+    var pick = await window.CS.prompt({
+      title: '撤销角色',
+      label: '目标账号：' + uid,
+      hint: '输入要撤销的角色键：student / teacher（小管理员角色不能在此撤销）',
+      placeholder: 'student'
+    });
+    if (!pick) return;
+    var role = String(pick).trim();
+    if (['student', 'teacher'].indexOf(role) < 0) { window.CS.toast('只能撤销学生或教师角色'); return; }
+    var reason = await window.CS.prompt({
+      title: '撤销原因',
+      label: '目标账号：' + uid,
+      hint: '请填写变更原因（会写入审计）',
+      value: state.isPlatformAdmin ? '主管理员人工调整' : '本校小管理员人工调整'
+    });
+    if (reason == null || !String(reason).trim()) return;
+    try {
+      await window.CS.post('/api/schools/' + encodeURIComponent(state.current) + '/members/' + encodeURIComponent(uid) + '/roles', {
+        role: role, action: 'revoke', reason: String(reason).trim()
+      });
+      window.CS.toast('已撤销 ' + roleLabel(role));
+      await loadMembers();
+    } catch (e) { window.CS.toast(e.message); }
+  }
+
+  function schoolAiPayload() {
+    return {
+      enabled: $('schoolAiEnabled').checked,
+      base_url: $('schoolAiBaseUrl').value.trim(),
+      api_key: $('schoolAiKey').value,
+      model: $('schoolAiModel').value.trim(),
+      system_prompt: $('schoolAiPrompt').value,
+      fallback_base_url: $('schoolAiFallbackBaseUrl').value.trim(),
+      fallback_api_key: $('schoolAiFallbackKey').value,
+      fallback_model: $('schoolAiFallbackModel').value.trim()
+    };
+  }
+
+  function schoolAiLineText(line) {
+    if (line === 'primary') return '最近调用：主线路';
+    if (line === 'fallback') return '最近调用：已回退备用线路';
+    if (line === 'down') return '最近调用：主备线路均失败';
+    return '';
+  }
+
+  function schoolAiKeyHint(hasKey, masked) {
+    return hasKey ? ('已存 ' + (masked || '')) : '（尚未设置）';
+  }
+
+  async function loadSchoolAi() {
+    if (!state.current) return;
+    var schoolId = state.current, seq = ++state.aiSeq;
+    var panel = $('schoolAiPanel'), msg = $('schoolAiMsg');
+    // 刷新/切校会使旧保存或测试请求失效，必须同步解除按钮锁定。
+    state.aiBusy = false;
+    $('btnSchoolAiSave').disabled = false;
+    $('btnSchoolAiTest').disabled = false;
+    panel.classList.add('hidden'); msg.textContent = '';
+    $('schoolAiBaseUrl').value = '';
+    $('schoolAiModel').value = '';
+    $('schoolAiPrompt').value = '';
+    $('schoolAiKey').value = '';
+    $('schoolAiKeyHint').textContent = '';
+    $('schoolAiFallbackBaseUrl').value = '';
+    $('schoolAiFallbackModel').value = '';
+    $('schoolAiFallbackKey').value = '';
+    $('schoolAiFallbackKeyHint').textContent = '';
+    $('schoolAiLineStatus').textContent = '';
+    $('schoolAiEnabled').checked = false;
+    $('schoolAiStatus').textContent = '读取中…';
+    $('schoolAiStatus').classList.add('loading');
+    $('schoolAiStatus').classList.remove('on');
+    try {
+      var d = await window.CS.api('/api/schools/' + encodeURIComponent(schoolId) + '/ai-config');
+      if (state.current !== schoolId || seq !== state.aiSeq) return;
+      panel.classList.remove('hidden');
+      $('schoolAiBaseUrl').value = d.base_url || '';
+      $('schoolAiModel').value = d.model || '';
+      $('schoolAiPrompt').value = d.system_prompt || '';
+      $('schoolAiEnabled').checked = !!d.enabled;
+      $('schoolAiKey').value = '';
+      $('schoolAiKeyHint').textContent = schoolAiKeyHint(d.has_key, d.api_key_masked);
+      $('schoolAiFallbackBaseUrl').value = d.fallback_base_url || '';
+      $('schoolAiFallbackModel').value = d.fallback_model || '';
+      $('schoolAiFallbackKey').value = '';
+      $('schoolAiFallbackKeyHint').textContent = schoolAiKeyHint(d.has_fallback_key, d.fallback_api_key_masked);
+      $('schoolAiLineStatus').textContent = schoolAiLineText(d.last_line || '');
+      var badge = $('schoolAiStatus');
+      badge.textContent = d.enabled ? '本校 AI 已开启' : '本校 AI 未开启';
+      badge.classList.remove('loading');
+      badge.classList.toggle('on', !!d.enabled);
+    } catch (e) {
+      if (state.current !== schoolId || seq !== state.aiSeq) return;
+      panel.classList.remove('hidden');
+      $('schoolAiStatus').classList.remove('loading');
+      if (e.status === 403 || e.status === 404) {
+        msg.textContent = '当前账号无权管理这所学校的 AI 配置';
+      } else {
+        msg.textContent = '读取失败：' + e.message;
+      }
+    }
+  }
+
+  function schoolAiValidate(body) {
+    var primaryPartial = (!!body.base_url) !== (!!body.model);
+    var fallbackPartial = (!!body.fallback_base_url) !== (!!body.fallback_model);
+    if (primaryPartial) return '主线路需同时填写接口地址与模型名称';
+    if (fallbackPartial) return '备用线路需同时填写接口地址与模型名称';
+    if (!body.base_url && !body.fallback_base_url) return '请至少填写主线路或备用线路的接口地址与模型名称';
+    return '';
+  }
+
+  async function saveSchoolAi(test) {
+    var msg = $('schoolAiMsg'), body = schoolAiPayload();
+    if (!state.current) { msg.textContent = '请先选择学校'; return; }
+    if (state.aiBusy) { msg.textContent = '学校 AI 配置正在保存，请勿重复提交'; return; }
+    var invalid = schoolAiValidate(body);
+    if (invalid) { msg.textContent = invalid; return; }
+    var schoolId = state.current, seq = ++state.aiSeq;
+    var saveButton = $('btnSchoolAiSave'), testButton = $('btnSchoolAiTest');
+    state.aiBusy = true;
+    saveButton.disabled = true; testButton.disabled = true;
+    msg.textContent = test ? '正在保存并测试…' : '正在保存…';
+    try {
+      var d = await window.CS.api('/api/schools/' + encodeURIComponent(schoolId) + '/ai-config', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      if (state.current !== schoolId || seq !== state.aiSeq) return;
+      $('schoolAiKey').value = '';
+      $('schoolAiKeyHint').textContent = schoolAiKeyHint(d.has_key, d.api_key_masked);
+      $('schoolAiFallbackKey').value = '';
+      $('schoolAiFallbackKeyHint').textContent = schoolAiKeyHint(d.has_fallback_key, d.fallback_api_key_masked);
+      $('schoolAiStatus').textContent = d.enabled ? '本校 AI 已开启' : '本校 AI 未开启';
+      $('schoolAiStatus').classList.remove('loading');
+      $('schoolAiStatus').classList.toggle('on', !!d.enabled);
+      if (d.last_line !== undefined) $('schoolAiLineStatus').textContent = schoolAiLineText(d.last_line || '');
+      if (test) {
+        var tr = await window.CS.post('/api/schools/' + encodeURIComponent(schoolId) + '/ai-config/test', body);
+        if (state.current !== schoolId || seq !== state.aiSeq) return;
+        var tip = tr && tr.message ? tr.message : '接口可用';
+        msg.textContent = '连接成功：' + tip;
+      } else {
+        if (state.current !== schoolId || seq !== state.aiSeq) return;
+        msg.textContent = '已保存';
+      }
+    } catch (e) {
+      if (state.current === schoolId && seq === state.aiSeq) msg.textContent = '失败：' + e.message;
+    } finally {
+      if (state.current === schoolId && seq === state.aiSeq) {
+        state.aiBusy = false;
+        saveButton.disabled = false; testButton.disabled = false;
+      }
+    }
+  }
+
+  $('btnSubjectGrantSchool').onclick = function () { saveSchoolSubject(true); };
+  $('btnSubjectRevokeSchool').onclick = async function () {
+    if (!state.current || !await window.CS.confirm('确认撤销本校教师的这项学科资格？')) return;
+    await saveSchoolSubject(false);
+  };
+  $('btnSubjectReadSchool').onclick = function () { readSchoolSubjects(); };
+  $('btnSchoolAiReload').onclick = function () { loadSchoolAi().catch(function (e) { window.CS.toast(e.message); }); };
+  $('btnSchoolAiSave').onclick = function () { saveSchoolAi(false); };
+  $('btnSchoolAiTest').onclick = function () { saveSchoolAi(true); };
+  $('btnLoginIpAdminAdd').onclick = addLoginIpDirect;
+
+  $('btnCreateSchool').onclick = async function () {
+    var id = $('newSchoolId').value.trim();
+    var name = $('newSchoolName').value.trim();
+    if (!id || !name) { window.CS.toast('请填写学校编号和名称'); return; }
+    try {
+      await window.CS.post('/api/schools', { school_id: id, name: name });
+      window.CS.toast('已创建学校');
+      $('newSchoolId').value = ''; $('newSchoolName').value = '';
+      await loadSchools();
+      await selectSchool(id);
+    } catch (e) { window.CS.toast(e.message); }
+  };
+
+  boot();
+})();
+</script>
+</body>
+</html>

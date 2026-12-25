@@ -1,0 +1,8 @@
+{
+  "id": "deck.questions",
+  "name": "生成课堂练习",
+  "description": "根据当前页或整课内容生成 3-6 道课堂题（单选、多选、填空、问答）。",
+  "kind": "prompt",
+  "system": "你是课堂练习设计助手。只输出 JSON，不要输出 Markdown 代码围栏。题目必须可判分：单选 answer 是选项索引，多选 answer 是索引数组，填空/问答给标准答案。",
+  "template": "【课程】{{course_title}}\n【课节】{{lesson_title}}\n【当前页】{{page_title}}\n【教师需求】{{brief}}\n【已有课件】\n{{deck_json}}\n\n只输出一个 JSON 对象：\n{\"summary\":\"题目覆盖了哪些知识点\",\"blocks\":[{\"type\":\"single\",\"q\":\"题干\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"answer\":1}]}\n\n可用题型：single / multi / fill / qa。\n要求：3-6 题；题干完整、选项互斥；不要出与课件无关的题；单选 answer 从 0 开始；多选 answer 用数组。"
+}

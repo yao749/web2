@@ -1,0 +1,13 @@
+# Web2 平台 Kubernetes 编排清单（阶段 10：规模化与稳定性）
+#
+# 适用范围：业务侧（前端 / 后端 / 入口 / 弹性 / 灰度）。
+# 评测侧 judge-worker 不进入集群：它需要调用宿主机 Docker 创建沙箱容器并把宿主机目录挂进沙箱，
+# 容器化后内外挂载路径不一致会失败，因此仍按 deploy/README.md 以评测机 systemd 原生进程部署。
+#
+# 应用顺序：kubectl apply -f deploy/k8s/ （按文件名数字顺序）
+# 前置：集群内（或集群外可达）已有 MySQL 与 Redis，本清单通过名称 "mysql" / "redis" 引用。
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: web2

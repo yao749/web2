@@ -1,0 +1,30 @@
+[package]
+name = "infrastructure"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+domain = { path = "../domain" }
+async-trait.workspace = true
+sqlx.workspace = true
+bcrypt.workspace = true
+jsonwebtoken.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+sha2 = "0.10"
+flate2 = "1"
+sm3 = "0.4"
+hex = "0.4"
+base64 = "0.22"
+bytes.workspace = true
+futures-util.workspace = true
+calamine = "0.30"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+native-tls = "0.2"
+tokio-native-tls = "0.3"

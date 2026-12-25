@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>LLM 概率接龙模拟</title>
+<style>
+:root{--green-dark:#254c3b;--green:#35664a;--green-mid:#5f8b6c;--ink:#203e31;--sub:#617667;--line:#d3ded1;--soft:#dceacb;--token-bg:#eff5eb;--token-line:#aac2a3;--card:#fff;--elev:#f7faf6}
+*{box-sizing:border-box}
+body{margin:0;padding:22px 24px 30px;font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;background:#f7faf6;color:var(--ink);font-variant-numeric:tabular-nums}
+h2{font-size:23px;margin:0 0 4px;color:var(--green-dark)}
+h3{font-size:17px;margin:0 0 8px;color:var(--green-dark)}
+p{margin:8px 0}
+.muted{color:var(--sub);font-size:13px;line-height:1.7}
+.lab{max-width:920px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.flow-demo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;line-height:2.2}
+.flow-demo .tok{display:inline-block;background:var(--token-bg);border-bottom:3px solid var(--token-line);border-radius:6px;padding:3px 10px;margin:2px}
+.flow-demo .next-tok{background:var(--soft);border-bottom:3px solid var(--green);font-weight:700}
+.sim-context{background:var(--token-bg);border-radius:10px;padding:14px 16px;min-height:56px;line-height:2.2;margin-bottom:14px}
+.sim-context .ctok{display:inline-block;background:var(--card);border-radius:6px;padding:3px 11px;margin:3px}
+.sim-context .cursor{display:inline-block;width:2px;height:20px;background:var(--green);vertical-align:middle;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+@keyframes blurIn{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:blur(0)}}
+.sim-candidates{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.sim-candidates button{background:var(--elev);border:1px solid var(--line);border-radius:9px;padding:10px 22px;font-size:16px;color:#315940;cursor:pointer;font-family:inherit;transition:background .2s,transform .2s}
+.sim-candidates button:hover{background:var(--soft);transform:translateY(-2px)}
+.sim-status{min-height:22px;margin:4px 0 10px;font-size:13px;color:var(--sub)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 18px;color:var(--green-dark);font-size:14px;cursor:pointer;font-family:inherit}
+.compare-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+.compare-table th,.compare-table td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.compare-table tbody tr:nth-child(even) td{background:var(--elev)}
+.compare-table th{background:var(--green-dark);color:#fff}
+.compare-table td:first-child{background:var(--token-bg);font-weight:700;width:130px}
+@media(max-width:760px){.compare-table{font-size:13px}.compare-table th,.compare-table td{padding:8px}}
+</style>
+</head>
+<body>
+<div class="lab">
+  <h2>模拟大模型推理：你来当一次 LLM</h2>
+  <p class="muted">每一步都从候选词里选一个“最可能”的，它会加进上文，再出下一轮候选——这就是 LLM 的生成过程。</p>
+
+  <div class="panel">
+    <h3>先看懂：LLM 是怎么“推理”的</h3>
+    <p>LLM 看起来在思考、在推理，<b>其实它不会像人一样真正“想”，它是在做概率接龙</b>。</p>
+    <p>比如问它“2+3 等于几”，它不是真的在算，而是发现“2+3=”后面最常出现“5”，于是把“5”接出来，再把解释一个词一个词接完：</p>
+    <div class="flow-demo">
+      <span class="tok">2</span><span class="tok">+</span><span class="tok">3</span><span class="tok">=</span>
+      → 下一个最可能是 <span class="next-tok">5</span>，接着 <span class="tok">因</span><span class="tok">为</span><span class="tok">…</span>
+    </div>
+    <p><b>四步循环：</b>读入上文 → 统计候选词概率 → 选概率最高的词输出（偶尔带随机）→ 加回上文，重复直到接完。</p>
+    <p>不真正理解，可能一本正经接错——这叫<b>幻觉</b>。</p>
+  </div>
+
+  <div class="panel">
+    <h3>动手模拟：一步一步把句子“接”出来</h3>
+    <div class="sim-context" id="simContext"></div>
+    <div class="sim-candidates" id="simCandidates"></div>
+    <p class="sim-status" id="simStatus"></p>
+    <button class="btn" id="simReset" type="button">重新模拟</button>
+  </div>
+
+  <div class="panel">
+    <h3>两条推理路线对照</h3>
+    <table class="compare-table">
+      <tr><th>两条路线</th><th>概率预测：LLM</th><th>符号推理：Prolog</th></tr>
+      <tr><td>工作方式</td><td>统计规律，预测下一个词</td><td>事实 + 逻辑规则，一步步演绎</td></tr>
+      <tr><td>特点</td><td>灵活、会接话，但会流畅地犯错</td><td>答案确定、可解释，不会编造</td></tr>
+      <tr><td>短板</td><td>不真正理解，计算可能错</td><td>规则要人一条条写，不会自己学</td></tr>
+      <tr><td>像什么</td><td>读了海量范文、语感极好的学生</td><td>严格按公式做题的学生</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+const SIM_STEPS = [
+  ['天气', '我', '学校', '心情'],
+  ['真', '很', '非常', '有点'],
+  ['好', '晴朗', '开心', '热闹'],
+  ['，', '。', '！', '？'],
+  ['我们', '大家', '一起', '明天'],
+];
+let simIdx = 0;
+let simWords = ['今天'];
+const simContext = document.getElementById('simContext');
+const simCandidates = document.getElementById('simCandidates');
+const simStatus = document.getElementById('simStatus');
+
+function renderSim() {
+  simContext.innerHTML = simWords.map((w) =>
+    '<span class="ctok">' + w + '</span>').join('') +
+    '<span class="cursor"></span>';
+  simCandidates.innerHTML = '';
+  if (simIdx >= SIM_STEPS.length) {
+    simCandidates.hidden = true;
+    simStatus.textContent = '接龙完成：你一共做了 ' + SIM_STEPS.length +
+      ' 次“预测下一个词”，这就是 LLM 生成一句话的全过程；换种选择，接出的句子就不同。';
+    return;
+  }
+  simCandidates.hidden = false;
+  simStatus.textContent = '第 ' + (simIdx + 1) + ' / ' + SIM_STEPS.length + ' 轮：选一个你认为最可能接在后面的词';
+  SIM_STEPS[simIdx].forEach(w => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = w;
+    b.addEventListener('click', () => {
+      simWords.push(w);
+      simIdx += 1;
+      renderSim();
+    });
+    simCandidates.appendChild(b);
+  });
+}
+document.getElementById('simReset').addEventListener('click', () => {
+  simIdx = 0;
+  simWords = ['今天'];
+  renderSim();
+});
+renderSim();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "id": "file.read_text",
+  "name": "读取本地资料",
+  "description": "只读取教师电脑 workspace 目录下的 txt/md/json/csv/html 文本资料，供备课时参考。",
+  "kind": "local_file",
+  "requires_agent": true,
+  "system": "",
+  "template": ""
+}

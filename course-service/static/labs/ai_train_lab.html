@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>AI 训练实验室</title>
+<style>
+:root{
+  --green-dark:#254c3b; --green:#35664a; --green-mid:#5f8b6c;
+  --ink:#203e31; --sub:#617667; --line:#d3ded1;
+  --soft:#dceacb; --token-bg:#eff5eb; --token-line:#aac2a3;
+  --card:#fff; --elev:#f7faf6;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 22px 28px;font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;background:#f7faf6;color:var(--ink);font-variant-numeric:tabular-nums}
+h2{font-size:23px;margin:0 0 4px;color:var(--green-dark)}
+h3{font-size:17px;margin:20px 0 8px;color:var(--green-dark)}
+p{margin:8px 0}
+.muted{color:var(--sub);font-size:13px;line-height:1.7}
+.lab{max-width:920px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.train-lab{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0 0}
+.feed-btns{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.feed-btn{flex:1;min-width:78px;padding:13px 10px;border-radius:10px;border:1px solid var(--token-line);background:var(--token-bg);color:var(--green-dark);font-weight:700;font-size:15px;cursor:pointer;transition:background .2s,transform .2s}
+.feed-btn:hover{background:var(--soft);transform:translateY(-2px)}
+.feed-btn:active{transform:scale(.95)}
+.feed-btn.at-limit{opacity:.5;cursor:not-allowed}
+.train-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0 10px;color:var(--sub);font-size:13px}
+.train-meta b{color:var(--green-dark)}
+.count-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.count-row .cword{width:42px;font-weight:700;color:var(--green-dark)}
+.count-row .ctrack{flex:1;background:#eef2ec;border-radius:6px;height:22px;position:relative;overflow:hidden}
+.count-row .cfill{height:100%;border-radius:6px;background:var(--green-mid)}
+.count-row .cfill.top{background:var(--green)}
+.count-row .cnum{width:64px;text-align:right;color:var(--sub)}
+.count-row .cpct{width:48px;text-align:right;color:var(--green-dark);font-weight:700}
+.slider-row{display:flex;align-items:center;gap:10px;margin:-2px 0 8px 52px}
+.slider-row input[type=range]{width:180px;accent-color:var(--green)}
+.slider-row .range-num{font-size:12px;color:var(--sub)}
+.guess-lab{margin-top:10px}
+.guess-q{font-weight:700;color:var(--green-dark)}
+.guess-btns{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.guess-btn{min-width:66px;padding:9px 18px;border:1px solid var(--token-line);border-radius:9px;background:var(--elev);color:var(--green-dark);font-weight:700;cursor:pointer}
+.guess-btn.picked{background:var(--green);color:#fff;border-color:var(--green)}
+.train-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 18px;color:var(--green-dark);font-size:14px;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.predict-box{margin-top:12px;border-radius:10px;padding:14px 16px;background:var(--soft);color:var(--green-dark);font-size:15px;line-height:1.9}
+.predict-box .pword{display:inline-block;min-width:34px;text-align:center;background:var(--green);color:#fff;border-radius:8px;padding:2px 14px;font-weight:700;margin:0 2px}
+.predict-box .verdict{margin-top:6px;font-weight:700}
+.predict-box .verdict.win{color:#1f6b42}
+.predict-box .verdict.miss{color:#a4512f}
+.ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.ds-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--elev)}
+.ds-card h4{margin:0 0 8px;color:var(--green-dark);font-size:16px}
+.ds-card .ds-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ds-card .ds-tags span{font-size:12px;background:var(--token-bg);border:1px solid var(--token-line);border-radius:6px;padding:2px 8px;color:var(--green-dark)}
+.ds-card .ds-result{margin-top:12px}
+.ds-card .ds-predict{margin-top:10px;font-weight:700;color:var(--green-dark);background:var(--soft);border-radius:8px;padding:9px 12px;font-size:14px;line-height:1.7}
+.stage-flow{display:flex;align-items:stretch;gap:10px;margin:14px 0;flex-wrap:wrap}
+.stage-flow .sf{flex:1;min-width:150px;background:var(--token-bg);border-radius:10px;padding:12px 14px}
+.stage-flow .sf b{color:var(--green-dark);display:block;margin-bottom:4px}
+.stage-flow .arrow{display:flex;align-items:center;font-size:22px;color:var(--green-mid)}
+.balance-box{background:var(--soft);border-radius:10px;padding:14px 18px;margin-top:14px}
+.balance-box b{color:var(--green-dark)}
+@media(max-width:760px){.ds-grid{grid-template-columns:1fr}.slider-row{margin-left:0}.slider-row input[type=range]{width:120px}}
+</style>
+</head>
+<body>
+<div class="lab">
+  <h2>AI 是怎么“训练”出来的</h2>
+  <p class="muted">点句子喂给空模型，统计“今天天气真”后面接哪个词最多；再换两包不同数据，看看模型会变成什么样。</p>
+
+  <div class="train-lab">
+    <h3 style="margin-top:0">动手一：我来当“训练员”</h3>
+    <p>大模型一开始什么都不会。点下面的句子，就等于把这句话喂给它当例句；它会统计“今天天气真”后面接哪个词最多。</p>
+    <div class="feed-btns">
+      <button type="button" class="feed-btn" data-feed="好">今天天气真好</button>
+      <button type="button" class="feed-btn" data-feed="冷">今天天气真冷</button>
+      <button type="button" class="feed-btn" data-feed="热">今天天气真热</button>
+      <button type="button" class="feed-btn" data-feed="其他">今天天气真…说不上来</button>
+    </div>
+    <div class="train-meta">
+      <span>已喂句子：<b id="feedTotal">0</b> 个</span>
+      <span>概率 = 这个词出现次数 ÷ 总次数</span>
+    </div>
+    <div id="feedRows"></div>
+    <div class="guess-lab">
+      <p class="guess-q">测试句：“今天天气真 ___”，你猜模型会接哪个词？先点一个：</p>
+      <div class="guess-btns" id="guessBtns">
+        <button type="button" class="guess-btn" data-guess="好">好</button>
+        <button type="button" class="guess-btn" data-guess="冷">冷</button>
+        <button type="button" class="guess-btn" data-guess="热">热</button>
+        <button type="button" class="guess-btn" data-guess="其他">其他</button>
+      </div>
+      <p class="muted" id="guessHint">还没猜，先点一个词</p>
+    </div>
+    <div class="train-actions">
+      <button type="button" class="btn primary" id="predictBtn">看模型怎么接</button>
+      <button type="button" class="btn" id="feedReset">清空重来</button>
+    </div>
+    <div class="predict-box" id="predictBox" hidden></div>
+  </div>
+
+  <div class="panel">
+    <h3>动手二：换一包数据，模型就变了</h3>
+    <p>同样的空模型，分别喂两包<b>偏向不同</b>的数据，各点一次“训练”，对比它们学到的概率和预测。</p>
+    <div class="ds-grid">
+      <div class="ds-card">
+        <h4>数据包 A · 多“好”的天气</h4>
+        <div class="ds-tags"><span>好 ×8</span><span>冷 ×1</span><span>热 ×1</span></div>
+        <button type="button" class="btn primary ds-train" data-ds="A">用 A 包训练</button>
+        <div class="ds-result" hidden><div class="ds-rows"></div><div class="ds-predict"></div></div>
+      </div>
+      <div class="ds-card">
+        <h4>数据包 B · 多“冷”的天气</h4>
+        <div class="ds-tags"><span>冷 ×8</span><span>好 ×1</span><span>热 ×1</span></div>
+        <button type="button" class="btn primary ds-train" data-ds="B">用 B 包训练</button>
+        <div class="ds-result" hidden><div class="ds-rows"></div><div class="ds-predict"></div></div>
+      </div>
+    </div>
+    <p style="margin-top:6px"><b>同样的模型，喂的数据不同，预测结果完全不同——这就是“数据决定 AI 行为”。</b></p>
+  </div>
+
+  <div class="panel">
+    <h3>完整闭环：训练 → 模型 → 预测</h3>
+    <div class="stage-flow">
+      <div class="sf"><b>① 训练（学习）</b>看海量句子，统计词和词一起出现的规律，不断调整。</div>
+      <div class="arrow">→</div>
+      <div class="sf"><b>② 得到模型</b>训练完的“大脑”，里面装满了各种词出现的概率。</div>
+      <div class="arrow">→</div>
+      <div class="sf"><b>③ 预测（使用）</b>你给上文，它按记住的概率，一个词一个词接出回答。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FEED_WORDS = ['好', '冷', '热', '其他'];
+const WORD_TEXT = { '好': '好', '冷': '冷', '热': '热', '其他': '…说不上来' };
+const FEED_MAX = 20;
+let feedCounts = { '好': 0, '冷': 0, '热': 0, '其他': 0 };
+const DATASETS = {
+  A: { '好': 8, '冷': 1, '热': 1, '其他': 0 },
+  B: { '好': 1, '冷': 8, '热': 1, '其他': 0 },
+};
+let myGuess = null;
+
+function totalOf(counts) { return FEED_WORDS.reduce((s, w) => s + counts[w], 0); }
+function argmaxWord(counts) {
+  let best = FEED_WORDS[0];
+  FEED_WORDS.forEach(w => { if (counts[w] > counts[best]) best = w; });
+  return best;
+}
+function buildCountRows(container, counts, interactive) {
+  const total = totalOf(counts);
+  const maxN = Math.max(...FEED_WORDS.map(w => counts[w]));
+  container.innerHTML = '';
+  FEED_WORDS.forEach(w => {
+    const p = total ? (counts[w] / total * 100) : 0;
+    const isTop = total > 0 && counts[w] === maxN && maxN > 0;
+    const wrap = document.createElement('div');
+    wrap.className = interactive ? 'count-item' : '';
+    wrap.innerHTML =
+      '<div class="count-row" data-word="' + w + '">' +
+      '<span class="cword">' + w + '</span>' +
+      '<span class="ctrack"><span class="cfill' + (isTop ? ' top' : '') + '" style="width:' + p.toFixed(1) + '%"></span></span>' +
+      '<span class="cnum">' + counts[w] + ' 个</span>' +
+      '<span class="cpct">' + p.toFixed(0) + '%</span>' +
+      '</div>' +
+      (interactive ? '<div class="slider-row"><input type="range" min="0" max="' + FEED_MAX + '" step="1" value="' + counts[w] + '" data-slider="' + w + '"><span class="range-num">0 – ' + FEED_MAX + '</span></div>' : '');
+    container.appendChild(wrap);
+  });
+  if (interactive) {
+    container.querySelectorAll('input[data-slider]').forEach(slider => {
+      slider.addEventListener('input', () => {
+        const w = slider.dataset.slider;
+        let v = parseInt(slider.value, 10);
+        if (!Number.isFinite(v)) v = 0;
+        feedCounts[w] = Math.max(0, Math.min(FEED_MAX, v));
+        const box = document.getElementById('predictBox');
+        if (box) { box.hidden = true; box.innerHTML = ''; }
+        refreshFeedVisuals();
+      });
+    });
+  }
+}
+function refreshFeedVisuals() {
+  const total = totalOf(feedCounts);
+  const maxN = Math.max(...FEED_WORDS.map(w => feedCounts[w]));
+  document.getElementById('feedTotal').textContent = total;
+  FEED_WORDS.forEach(w => {
+    const row = document.querySelector('#feedRows .count-row[data-word="' + w + '"]');
+    if (!row) return;
+    const p = total ? (feedCounts[w] / total * 100) : 0;
+    const isTop = total > 0 && feedCounts[w] === maxN && maxN > 0;
+    row.querySelector('.cnum').textContent = feedCounts[w] + ' 个';
+    row.querySelector('.cpct').textContent = p.toFixed(0) + '%';
+    row.querySelector('.cfill').style.width = p.toFixed(1) + '%';
+    row.querySelector('.cfill').classList.toggle('top', isTop);
+  });
+  document.querySelectorAll('.feed-btn').forEach(btn => {
+    btn.classList.toggle('at-limit', feedCounts[btn.dataset.feed] >= FEED_MAX);
+  });
+}
+function renderFeed() {
+  document.getElementById('feedTotal').textContent = totalOf(feedCounts);
+  buildCountRows(document.getElementById('feedRows'), feedCounts, true);
+  refreshFeedVisuals();
+}
+document.querySelectorAll('.feed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const w = btn.dataset.feed;
+    if (feedCounts[w] >= FEED_MAX) { refreshFeedVisuals(); return; }
+    feedCounts[w] += 1;
+    const box = document.getElementById('predictBox');
+    box.hidden = true;
+    box.innerHTML = '';
+    renderFeed();
+  });
+});
+document.getElementById('feedReset').addEventListener('click', () => {
+  FEED_WORDS.forEach(w => { feedCounts[w] = 0; });
+  myGuess = null;
+  document.querySelectorAll('#guessBtns .guess-btn').forEach(b => b.classList.remove('picked'));
+  document.getElementById('guessHint').textContent = '还没猜，先点一个词';
+  const box = document.getElementById('predictBox');
+  box.hidden = true;
+  box.innerHTML = '';
+  renderFeed();
+});
+document.querySelectorAll('#guessBtns .guess-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    myGuess = btn.dataset.guess;
+    document.querySelectorAll('#guessBtns .guess-btn').forEach(b => b.classList.remove('picked'));
+    btn.classList.add('picked');
+    document.getElementById('guessHint').textContent = '你猜模型会接：“' + WORD_TEXT[myGuess] + '”';
+    const box = document.getElementById('predictBox');
+    box.hidden = true;
+    box.innerHTML = '';
+  });
+});
+document.getElementById('predictBtn').addEventListener('click', () => {
+  const box = document.getElementById('predictBox');
+  if (!totalOf(feedCounts)) {
+    box.hidden = false;
+    box.innerHTML = '模型还什么都没学，先点上面的句子喂几个例句吧。';
+    return;
+  }
+  if (!myGuess) {
+    box.hidden = false;
+    box.innerHTML = '先在上面点一个词，猜一猜模型会接什么，再看结果。';
+    return;
+  }
+  const modelPick = argmaxWord(feedCounts);
+  const win = myGuess === modelPick;
+  box.hidden = false;
+  box.innerHTML =
+    '你猜的是：今天天气真<span class="pword">' + WORD_TEXT[myGuess] + '</span><br>' +
+    '模型选的是：今天天气真<span class="pword">' + WORD_TEXT[modelPick] + '</span>' +
+    '<div class="verdict ' + (win ? 'win' : 'miss') + '">' +
+    (win ? '猜中了！你和模型用了同样的统计。' : '没猜中——模型只按“哪个词喂得最多”来选，不是真懂。') +
+    '</div>';
+});
+document.querySelectorAll('.ds-train').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const counts = DATASETS[btn.dataset.ds];
+    const card = btn.closest('.ds-card');
+    buildCountRows(card.querySelector('.ds-rows'), counts);
+    card.querySelector('.ds-predict').innerHTML =
+      '训练 ' + totalOf(counts) + ' 个例句后，预测：今天天气真<span class="pword">' +
+      WORD_TEXT[argmaxWord(counts)] + '</span>';
+    card.querySelector('.ds-result').hidden = false;
+    btn.textContent = '重新训练';
+  });
+});
+renderFeed();
+</script>
+</body>
+</html>

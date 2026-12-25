@@ -1,0 +1,14 @@
+{
+  "id": "teacher-ai-bridge",
+  "name": "教师本地课件 Agent",
+  "version": "1.0.0",
+  "type": "local-agent",
+  "entry": "agent_bridge.py",
+  "protocol": "/v1",
+  "default_port": 8765,
+  "allowed_origins_env": "BRIDGE_ALLOWED_ORIGINS",
+  "browser_direct": true,
+  "skills": "skills",
+  "workspace": "workspace",
+  "description": "在教师本机运行，向课程平台提供课件大纲、整页生成、题目生成、课件体检、润色和本地资料读取能力。"
+}

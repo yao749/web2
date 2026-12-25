@@ -1,0 +1,42 @@
+# 环境变量与密钥：绝不提交真实 .env、Token 或证书
+.env
+.env.*
+!.env.example
+**/course-token.txt
+**/bridge-token.txt
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 构建产物与依赖
+target/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.venv-*/
+
+# 运行数据、备份与归档（不公开数据库内容、账号名单、上传文件、日志与发布包）
+backups/
+backup/
+data/
+logs/
+release/
+*.log
+*.dump
+*.rdb
+*.tar
+*.tar.gz
+*.zip
+
+# 内部维护文件与工具状态
+.workbuddy/
+.vscode/
+.idea/
+.screenshots/
+readme.txt
+**/readme.txt
+AGENTS.md
+course-service/mcp/proposals/

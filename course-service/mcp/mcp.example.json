@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "course-service": {
+      "command": "D:\\python\\python.exe",
+      "args": [
+        "D:\\my-project\\web2\\course-service\\mcp\\course_mcp.py"
+      ],
+      "env": {
+        "COURSE_BASE_URL": "http://203.0.113.10:9005",
+        "COURSE_TOKEN_FILE": "D:\\my-project\\web2\\course-service\\mcp\\course-token.txt"
+      }
+    }
+  }
+}

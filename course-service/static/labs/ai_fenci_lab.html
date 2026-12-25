@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>分词实验室</title>
+<style>
+:root{--green-dark:#254c3b;--green:#35664a;--ink:#203e31;--sub:#617667;--line:#d3ded1;--soft:#e8f2df;--token-bg:#eff5eb;--token-line:#aac2a3;--card:#fff;--elev:#f7faf6;--warn:#b04a2f}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 22px 26px;font:15px/1.7 "Microsoft YaHei",system-ui,sans-serif;background:#f7faf6;color:var(--ink)}
+h2{font-size:22px;margin:0 0 5px;color:var(--green-dark)}
+h3{font-size:17px;margin:0 0 8px;color:var(--green-dark)}
+p{margin:8px 0}
+.muted{color:var(--sub);font-size:13px;line-height:1.65}
+.lab{max-width:900px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.fenci-row{display:flex;gap:10px;margin-bottom:10px;align-items:stretch}
+.fenci-row input{flex:1;min-width:0;background:var(--elev);border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-size:15px;font-family:inherit;color:var(--ink);outline:none}
+.fenci-row input:focus{border-color:var(--green);background:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 18px;color:var(--green-dark);font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn.primary{background:var(--green-dark);border-color:var(--green-dark);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.fenci-result{min-height:62px;background:var(--token-bg);border-radius:10px;padding:13px 14px;line-height:2.25;margin-top:10px}
+.fenci-result .empty{color:var(--sub);font-size:13px}
+.fenci-result .ftok{display:inline-block;background:var(--card);border-bottom:3px solid var(--token-line);border-radius:6px;padding:4px 11px;margin:3px 4px;font-size:15px;white-space:nowrap}
+.fenci-result .ftok.unknown{border-bottom-color:var(--warn);color:var(--warn)}
+.fenci-result .fsplit{display:inline-block;color:var(--sub);margin:0 2px;font-size:12px}
+.fenci-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:6px}
+.fenci-meta b{color:var(--green-dark)}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.examples button{border:1px solid var(--line);background:var(--elev);border-radius:999px;padding:5px 12px;color:var(--green-dark);font-size:12px;cursor:pointer;font-family:inherit}
+.examples button:hover{background:var(--soft)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+.dot.ok{background:var(--token-bg);border-bottom:2px solid var(--token-line)}
+.dot.bad{background:#fff;border-bottom:2px solid var(--warn)}
+.tip{background:var(--soft);border-left:4px solid var(--green);border-radius:8px;padding:11px 14px;font-size:13.5px;line-height:1.75;margin-top:12px}
+.dict-toggle{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;flex-wrap:wrap}
+.dict-toggle button{font-size:13px;padding:7px 12px}
+</style>
+</head>
+<body>
+<div class="lab">
+  <h2>分词实验室：计算机怎么“切”句子</h2>
+  <p class="muted">句子 → 切成词块（token）→ 计算机处理的最小单位。输入一句中文，看看它会被切成什么样。</p>
+
+  <div class="panel">
+    <div class="fenci-row">
+      <input id="fenciInput" type="text" value="人工智能正在预测下一个词语" maxlength="30" placeholder="输入一句中文">
+      <button class="btn primary" id="fenciBtn" type="button">开始切分</button>
+    </div>
+    <div class="fenci-meta">
+      <span>已输入 <b id="fenciCount">0</b> / 30 字</span>
+      <span>本页最多切分 5 次，还可以切 <b id="fenciRemain">5</b> 次</span>
+    </div>
+    <div class="fenci-result" id="fenciResult"><span class="empty">切分结果会显示在这里</span></div>
+    <div class="legend">
+      <span><i class="dot ok"></i>词典里有的词</span>
+      <span><i class="dot bad"></i>词典里没有，按单字硬切</span>
+    </div>
+    <div class="examples">
+      <button type="button" data-example="人工智能正在预测下一个词语">人工智能正在预测下一个词语</button>
+      <button type="button" data-example="中文房间里的中文，AI 真的懂吗？">中文房间里的中文，AI 真的懂吗？</button>
+      <button type="button" data-example="广东第二师范学院计算机科学与技术">广东第二师范学院计算机科学与技术</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>为什么“中文房间”会被切错？</h3>
+    <p>程序按<b>词典最长匹配</b>切词：词典里有“中文”“房间”，却没有“中文房间”这个整体，于是切成<b>中文 / 房间</b>，意思就变了。</p>
+    <p>只要把“中文房间”这个词<b>加进词典</b>（参考里的 add_word），再切一次，它就会变成一个完整词块。</p>
+    <div class="dict-toggle">
+      <button class="btn" id="addWordBtn" type="button">把“中文房间”加入词典</button>
+      <span class="muted" id="dictState">当前词典：没有“中文房间”</span>
+    </div>
+    <div class="tip">这就是分词和“懂不懂”的关系：<b>词典里没有的词，模型就可能切错；切错了，后面的理解就会偏。</b> 网络新词、口语、校名，最容易出现这种情况。</div>
+  </div>
+</div>
+
+<script>
+const BASE_DICT = [
+  '人工智能','正在','预测','下','一个','词语','中文','房间','今天','天气','真好','真冷','真热',
+  '我们','一起','公园','玩','我','你','他','她','是','的','了','在','有','和','就','不','人','大',
+  '学习','模型','语言','大语言模型','豆包','机器','能','会','说','汉语','英文','数据','训练','概率',
+  '广东','第二','师范','学院','师范学院','计算机','科学','技术','计算机科学与技术','真的','懂','吗'
+];
+const PUNCT = new Set(['，','。','！','？','、','；','：',',','.','!','?',';',':','“','”','‘','’','（','）','(',')']);
+let extraDict = new Set();
+let dict = new Set(BASE_DICT);
+let cutCount = 0;
+let lastText = '';
+const input = document.getElementById('fenciInput');
+const result = document.getElementById('fenciResult');
+const countEl = document.getElementById('fenciCount');
+const remainEl = document.getElementById('fenciRemain');
+const btn = document.getElementById('fenciBtn');
+const addWordBtn = document.getElementById('addWordBtn');
+const dictState = document.getElementById('dictState');
+
+function tokenize(text) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (/\s/.test(ch)) { i += 1; continue; }
+    if (PUNCT.has(ch)) {
+      tokens.push({ text: ch, type: 'punct' });
+      i += 1;
+      continue;
+    }
+    if (/[A-Za-z0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < text.length && /[A-Za-z0-9]/.test(text[j])) j += 1;
+      tokens.push({ text: text.slice(i, j), type: 'known' });
+      i = j;
+      continue;
+    }
+    // 正向最长匹配：从当前位置取最长、且词典里有的词
+    let matched = '';
+    for (let len = Math.min(8, text.length - i); len >= 1; len -= 1) {
+      const cand = text.slice(i, i + len);
+      if (dict.has(cand)) { matched = cand; break; }
+    }
+    if (matched) {
+      tokens.push({ text: matched, type: 'known' });
+      i += matched.length;
+    } else {
+      tokens.push({ text: ch, type: 'unknown' });
+      i += 1;
+    }
+  }
+  return tokens;
+}
+
+function render(text) {
+  const tokens = tokenize(text);
+  if (!tokens.length) {
+    result.innerHTML = '<span class="empty">先输入一句中文，再点“开始切分”。</span>';
+    return;
+  }
+  let html = tokens.map((t, idx) => {
+    if (t.type === 'punct') return '<span class="ftok">' + t.text + '</span>';
+    const cls = t.type === 'unknown' ? 'ftok unknown' : 'ftok';
+    return '<span class="' + cls + '">' + t.text + '</span>';
+  }).join('<span class="fsplit">/</span>');
+  html += '<div class="fenci-meta"><span>切成 <b>' + tokens.length + '</b> 个词块</span>' +
+    '<span>其中 <b>' + tokens.filter(t => t.type === 'unknown').length + '</b> 个是词典外单字</span></div>';
+  result.innerHTML = html;
+}
+
+function refreshMeta() {
+  countEl.textContent = String(input.value.length);
+  remainEl.textContent = String(Math.max(0, 5 - cutCount));
+  btn.disabled = cutCount >= 5 || !input.value.trim();
+}
+
+function doCut() {
+  const text = input.value.trim();
+  if (!text || cutCount >= 5) return;
+  cutCount += 1;
+  lastText = text;
+  render(text);
+  refreshMeta();
+}
+
+input.addEventListener('input', refreshMeta);
+btn.addEventListener('click', doCut);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') doCut(); });
+document.querySelectorAll('[data-example]').forEach(el => {
+  el.addEventListener('click', () => {
+    input.value = el.dataset.example;
+    refreshMeta();
+    result.innerHTML = '<span class="empty">已填入示例，点“开始切分”看结果。</span>';
+  });
+});
+document.getElementById('addWordBtn').addEventListener('click', () => {
+  if (extraDict.has('中文房间')) {
+    extraDict.delete('中文房间');
+    dict.delete('中文房间');
+    addWordBtn.textContent = '把“中文房间”加入词典';
+    dictState.textContent = '当前词典：没有“中文房间”';
+  } else {
+    extraDict.add('中文房间');
+    dict.add('中文房间');
+    addWordBtn.textContent = '从词典移除“中文房间”';
+    dictState.textContent = '当前词典：已加入“中文房间”';
+  }
+  if (lastText) render(lastText);
+});
+refreshMeta();
+</script>
+</body>
+</html>

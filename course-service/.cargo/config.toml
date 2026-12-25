@@ -1,0 +1,12 @@
+# Windows x64 构建加固：
+# - CFG（Control Flow Guard）：间接调用目标校验，缓解内存破坏后的 ROP；
+# - 强制帧指针：保留可靠调用栈，便于崩溃分析；
+# - ASLR / DEP / 高熵地址：MSVC 链接器默认开启，这里显式固定，避免换工具链后丢失。
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+  "-C", "control-flow-guard=yes",
+  "-C", "force-frame-pointers=yes",
+  "-C", "link-arg=/DYNAMICBASE",
+  "-C", "link-arg=/NXCOMPAT",
+  "-C", "link-arg=/HIGHENTROPYVA",
+]

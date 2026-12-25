@@ -1,0 +1,12 @@
+# 可选加固入口，不修改默认 Compose；需与 docker-compose.yml 合并使用。
+# 证书放在 deploy/certs/fullchain.pem 和 privkey.pem，目录权限仅 root 可读。
+services:
+  web:
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:80:80"
+      - "${HTTPS_BIND:-0.0.0.0}:443:443"
+    volumes:
+      - ./nginx/web2-hardened.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/tls:ro
+      - ./certbot:/var/www/certbot:ro
+    restart: unless-stopped

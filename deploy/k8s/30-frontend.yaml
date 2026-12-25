@@ -1,0 +1,62 @@
+# 平台前端 Nginx：静态资源由 course-service 镜像提供，全部请求反代 course-service:9000。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web2-web
+  namespace: web2
+  labels:
+    app: web2-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web2-web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: web2-web
+        service: web
+    spec:
+      containers:
+        - name: web
+          image: web2-web:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: web2
+  labels:
+    app: web2-web
+spec:
+  type: ClusterIP
+  selector:
+    service: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

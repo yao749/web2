@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = ["domain", "application", "infrastructure", "api"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[workspace.dependencies]
+async-trait = "0.1"
+thiserror = "1"
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "sync", "time", "signal", "net"] }
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "mysql", "chrono", "uuid", "migrate"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+axum = { version = "0.7", features = ["multipart"] }
+tower-http = { version = "0.5", features = ["trace", "cors", "fs", "compression-gzip", "compression-br", "timeout", "set-header"] }
+jsonwebtoken = "9"
+bcrypt = "0.15"
+anyhow = "1"
+dotenvy = "0.15"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+mime_guess = "2"
+tower = { version = "0.5", features = ["limit"] }
+# 上传链路用 Bytes 而不是 Vec<u8>：axum 取出的请求体本身就是 Bytes，
+# 一路传下去是引用计数，不会为 300MB 的课件再复制一份
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+redis = { version = "0.27", default-features = false, features = ["tokio-rustls-comp", "connection-manager"] }
+
+# 内存安全加固：
+# - overflow-checks 在 release 也保留算术溢出检查，越界直接 panic 而不是回绕；
+# - release 用 abort 终止，不展开栈，降低内存破坏后的利用面；
+# - LTO + 单 codegen unit 让跨 crate 优化更彻底，也减少代码碎片。
+[profile.dev]
+overflow-checks = true
+
+[profile.release]
+overflow-checks = true
+panic = "abort"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+

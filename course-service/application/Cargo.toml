@@ -1,0 +1,17 @@
+[package]
+name = "application"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+domain = { path = "../domain" }
+async-trait.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+ammonia = "4.2.6"

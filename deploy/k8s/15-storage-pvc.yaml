@@ -1,0 +1,13 @@
+# 平台课件共享存储：多副本必须使用 RWX，或改为对象存储适配。
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: web2-course-uploads
+  namespace: web2
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  # storageClassName: nfs-client

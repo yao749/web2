@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>登录 · 课程中心</title>
+<link rel="stylesheet" href="/site.css?v=20261222eye1">
+<style>
+  .login-page { min-height: 100vh; background: radial-gradient(1200px 500px at 50% -8%, #e8f1ea 0, #f5f7f5 46%, #f5f7f5 100%); }
+  .login-main { display: flex; justify-content: center; padding: 52px 18px 70px; }
+  .login-card {
+    width: min(430px, 100%);
+    background: var(--surface-raise-3);
+    border: 1px solid transparent;
+    border-radius: 18px;
+    padding: 28px 28px 22px;
+    box-shadow: 0 18px 48px rgba(23, 53, 42, .10);
+  }
+  .login-kicker { font-size: 12px; letter-spacing: .16em; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+  .login-title { margin: 0 0 6px; font-size: 26px; letter-spacing: .02em; }
+  .role-hint { min-height: 22px; margin: 0 0 22px; color: var(--ink-2); font-size: 13.5px; }
+  .school-field { margin-bottom: 18px; }
+  .school-picker { position: relative; }
+  .school-picker > .input { width: 100%; padding-right: 38px; }
+  .school-picker .school-menu {
+    display: none; position: absolute; z-index: 30; top: calc(100% + 5px); left: 0; right: 0;
+    max-height: 230px; overflow-y: auto; padding: 5px; border: 1px solid #bfd2c5;
+    border-radius: 10px; background: var(--surface-raise-3, #fff);
+    box-shadow: 0 12px 32px rgba(23,53,42,.16);
+  }
+  .school-picker.open .school-menu { display: block; }
+  .school-picker .school-option {
+    display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 7px;
+    background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .school-picker .school-option:hover, .school-picker .school-option.active { background: var(--accent-soft); color: var(--accent); }
+  .school-picker .school-option small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+  .school-picker .school-clear {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 27px; height: 27px;
+    border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); cursor: pointer; font-size: 18px;
+  }
+  .login-card .field label { font-size: 13px; }
+  .login-card .input { height: 44px; font-size: 15px; }
+  .pwd-wrap { position: relative; }
+  .pwd-wrap .input { width: 100%; padding-right: 44px; }
+  .field-error {
+    display: none; align-items: center; gap: 7px; margin-top: 7px;
+    font-size: 12.5px; line-height: 1.45; color: #b3372f;
+  }
+  .field-error::before {
+    content: ""; width: 5px; height: 5px; flex: 0 0 auto;
+    border-radius: 50%; background: #b3372f; box-shadow: 0 0 0 3px rgba(176,58,46,.09);
+  }
+  .field-error.show { display: flex; animation: pwdErrIn .2s var(--ui-snap) both; }
+  @keyframes pwdErrIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+  .field.invalid .pwd-wrap .input { border-color: #dfb7ae; }
+  .field.invalid .pwd-wrap .input:focus {
+    box-shadow: 0 0 0 2px rgba(176,58,46,.18), 0 0 0 5px rgba(176,58,46,.07), 0 7px 18px rgba(23,53,42,.08);
+  }
+  .pwd-eye {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 9px; background: transparent; color: #6b7f73;
+    cursor: pointer; transition: background .16s var(--ui-snap), color .16s var(--ui-snap);
+  }
+  .pwd-eye:hover { background: var(--accent-soft); color: var(--accent); }
+  .pwd-eye:active { transform: translateY(-50%) scale(.94); }
+  .pwd-eye:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .pwd-eye svg { width: 18px; height: 18px; pointer-events: none; }
+  .pwd-eye .eye-off { display: none; }
+  .pwd-eye.showing { background: var(--accent-soft); color: var(--accent); }
+  .pwd-eye.showing .eye-open { display: none; }
+  .pwd-eye.showing .eye-off { display: block; }
+  #loginPwd::-ms-reveal, #loginPwd::-ms-clear,
+  #regPwd::-ms-reveal, #regPwd::-ms-clear { display: none; }
+  #btnLogin { width: 100%; height: 44px; justify-content: center; font-size: 15px; margin-top: 6px; }
+  .login-msg { display: none; margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+  .login-msg.show { display: block; }
+  .login-msg.error { background: #fdf0ed; color: #a33c2f; border: 1px solid #f0d1c9; }
+  .login-msg.ok { background: #edf7f0; color: #246344; border: 1px solid #cfe5d7; }
+  .login-foot {
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line);
+    color: var(--ink-2); font-size: 13px;
+  }
+  .login-foot a { font-weight: 700; }
+  .login-foot .foot-hint { flex: 1 1 220px; }
+  .login-note { margin: 18px 0 0; color: #7b8b82; font-size: 12px; text-align: center; }
+  .login-card .modal { text-align: left; }
+  .reg-tip { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
+  @media (max-width: 480px) {
+    .login-main { padding: 28px 14px 44px; }
+    .login-card { padding: 22px 20px 18px; border-radius: 14px; }
+    .login-title { font-size: 23px; }
+  }
+</style>
+</head>
+<body class="login-page">
+<div class="topbar">
+  <span class="brand"><svg class="brandmark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4C8 4 4.5 5.6 3 7v12c1.5-1.4 5-3 9-3s7.5 1.6 9 3V7c-1.5-1.4-5-3-9-3z" fill="#e9c46a"/><path d="M12 4v12" stroke="#143024" stroke-width="1.6"/><path d="M6.5 9.5c1.5-.7 3-1 4.5-1M6.5 12.5c1.5-.7 3-1 4.5-1" stroke="#143024" stroke-width="1.1" stroke-linecap="round"/></svg>课程中心</span>
+  <span class="spacer"></span>
+  <span class="school">统一身份入口</span>
+</div>
+
+<main class="login-main">
+  <section class="login-card" aria-labelledby="loginTitle">
+    <div class="login-kicker">COURSE CENTER</div>
+    <h1 class="login-title" id="loginTitle">登录课程中心</h1>
+    <p class="role-hint" id="roleHint">使用学校、账号和密码登录，系统自动进入教师端、学生端或管理员端</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field school-field" id="schoolField">
+        <label for="schoolSearch">学校</label>
+        <div class="school-picker" id="schoolPicker">
+          <input class="input" id="schoolSearch" autocomplete="off" placeholder="输入学校名称或编号搜索" aria-autocomplete="list" aria-controls="schoolMenu" aria-expanded="false" disabled>
+          <button class="school-clear" id="schoolClear" type="button" aria-label="清空学校" title="清空学校" hidden>×</button>
+          <div class="school-menu" id="schoolMenu" role="listbox" aria-label="学校搜索结果"></div>
+        </div>
+        <input type="hidden" id="schoolSelect" value="">
+        <div class="field-error" id="schoolStatus" role="alert" aria-live="polite"></div>
+      </div>
+      <div class="field">
+        <label for="loginId" id="accountLabel">学号 / 工号 / 管理员账号</label>
+        <input class="input" id="loginId" autocomplete="username" placeholder="学生输入学号，教师输入工号">
+      </div>
+      <div class="field">
+        <label for="loginPwd">密码</label>
+        <div class="pwd-wrap">
+          <input class="input" id="loginPwd" type="password" autocomplete="current-password" placeholder="请输入密码">
+          <button class="pwd-eye" id="loginPwdEye" type="button" aria-label="显示密码" aria-pressed="false" aria-controls="loginPwd" title="显示密码">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.6 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.6 6.5-9.5 6.5S2.5 12 2.5 12z" opacity=".55"/><path d="M4 4l16 16"/><circle cx="12" cy="12" r="2.6" opacity=".55"/></svg>
+          </button>
+        </div>
+        <div class="field-error" id="loginPwdErr" role="alert" aria-live="polite"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13px;color:var(--ink-2);cursor:pointer;">
+        <input type="checkbox" id="rememberMe" style="width:15px;height:15px;">
+        记住此设备（30 天内免登录；管理员最长 1 天）
+      </label>
+      <button class="btn" id="btnLogin" type="submit">登录</button>
+    </form>
+
+    <p style="text-align:center;margin:10px 0 0;"><button id="btnForgot" type="button" style="background:none;border:none;color:#2563eb;cursor:pointer;font-size:13px;text-decoration:underline;">忘记密码？用绑定邮箱重置</button></p>
+
+    <div class="modal" id="resetModal">
+      <div class="box pwdbox">
+        <div class="head"><span class="t">邮箱重置密码</span><button class="btn small gray" id="resetClose" type="button">关闭</button></div>
+        <div class="pad">
+          <div class="field"><label for="rsEmail">绑定邮箱</label><input class="input" id="rsEmail" type="email" placeholder="you@example.com"></div>
+          <p><button class="btn small" id="rsSend" type="button">发送验证码</button></p>
+          <div class="field"><label for="rsCode">邮箱验证码</label><input class="input" id="rsCode" maxlength="6" placeholder="6 位数字"></div>
+          <div class="field"><label for="rsPwd">新密码</label><input class="input" id="rsPwd" type="password" maxlength="64" placeholder="8~64 位"></div>
+          <p class="muted">验证码 10 分钟有效、一次性；重置成功后所有设备需重新登录。</p>
+          <p class="pwdmsg" id="rsMsg" role="alert"></p>
+          <div class="dlg-actions"><button class="btn" id="rsSubmit" type="button">重置密码</button></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var g = function (id) { return document.getElementById(id); };
+        var modal = g('resetModal');
+        function msg(t, ok) { var el = g('rsMsg'); el.textContent = t; el.style.color = ok ? '#1a7f37' : '#b42318'; }
+        function post(url, body) {
+          return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('请求失败 ' + r.status)); return j; }); });
+        }
+        g('btnForgot').addEventListener('click', function () { modal.classList.add('show'); g('rsEmail').focus(); });
+        g('resetClose').addEventListener('click', function () { CS.closeModal(modal); });
+        modal.addEventListener('click', function (e) { if (e.target === modal) CS.closeModal(modal); });
+        g('rsSend').addEventListener('click', function () {
+          post('/api/auth/email/reset-request', { email: g('rsEmail').value })
+            .then(function () { msg('验证码已发送（若该邮箱已绑定），10 分钟内有效', true); })
+            .catch(function (e) { msg(e.message); });
+        });
+        g('rsSubmit').addEventListener('click', function () {
+          post('/api/auth/email/reset-confirm', { email: g('rsEmail').value, code: g('rsCode').value, new_password: g('rsPwd').value })
+            .then(function () { msg('重置成功，请用新密码登录', true); setTimeout(function () { CS.closeModal(modal); }, 1200); })
+            .catch(function (e) { msg(e.message); });
+        });
+      })();
+    </script>
+
+    <div class="login-msg" id="loginMsg"></div>
+
+    <div class="login-foot">
+      <a href="javascript:void(0)" id="linkReg">注册</a>
+      <span class="foot-hint" id="footHint">学生账号由学校开通；教师账号注册后需要管理员审核</span>
+    </div>
+    <p class="login-note">登录后按账号真实身份进入对应端，不能手动切换到其他角色。</p>
+  </section>
+</main>
+
+<div class="modal" id="regModal" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+  <div class="box narrow">
+    <div class="head">
+      <span class="t" id="regTitle">教师账号注册</span>
+      <button class="btn small gray" id="regClose" type="button">关闭</button>
+    </div>
+    <div class="pad">
+      <p class="reg-tip">注册后进入管理员审核队列，审核通过后才能登录教师端。</p>
+      <div class="field"><label for="regId">工号（字母/数字/-/_）</label><input class="input" id="regId" placeholder="例如 t2026001"></div>
+      <div class="field"><label for="regName">姓名</label><input class="input" id="regName"></div>
+      <div class="field"><label for="regSchool">学校</label><input class="input" id="regSchool"></div>
+      <div class="field"><label for="regPwd">密码（至少 6 位）</label>
+        <div class="pwd-wrap">
+          <input class="input" id="regPwd" type="password">
+          <button class="pwd-eye" id="regPwdEye" type="button" aria-label="显示密码" aria-pressed="false" aria-controls="regPwd" title="显示密码">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.6 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.6 6.5-9.5 6.5S2.5 12 2.5 12z" opacity=".55"/><path d="M4 4l16 16"/><circle cx="12" cy="12" r="2.6" opacity=".55"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="btn" id="btnRegister" type="button" style="width:100%">提交注册</button>
+    </div>
+  </div>
+</div>
+
+<script src="/site.js?v=20261221motion1"></script>
+<script>
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  const roleHomes = {
+    STUDENT: '/student',
+    TEACHER: '/teacher',
+    INTERN: '/teacher',
+    ADMIN: '/admin'
+  };
+  // next 只允许角色自己的已知页面；外部 URL、其他角色页面一律忽略。
+  const allowedNext = {
+    STUDENT: new Set(['/student', '/oj/']),
+    TEACHER: new Set(['/teacher', '/programming', '/schools', '/oj/']),
+    INTERN: new Set(['/teacher', '/programming', '/schools', '/oj/']),
+    ADMIN: new Set(['/admin', '/teacher', '/programming', '/schools', '/oj/'])
+  };
+  let schoolsLoaded = false;
+  let schoolChoices = [];
+  let activeSchoolIndex = -1;
+  // 只允许已知模块内跳转，避免 next 参数形成开放重定向或跨角色越权。
+  const requestedNext = new URLSearchParams(location.search).get('next');
+  let msgTimer = 0;
+  const schoolPicker = $('schoolPicker');
+  const schoolSearch = $('schoolSearch');
+  const schoolMenu = $('schoolMenu');
+  const schoolHidden = $('schoolSelect');
+
+  function setSchoolStatus(text) {
+    const el = $('schoolStatus');
+    el.textContent = text || '';
+    el.classList.toggle('show', !!text);
+  }
+
+  function closeSchoolMenu() {
+    schoolPicker.classList.remove('open');
+    schoolSearch.setAttribute('aria-expanded', 'false');
+    schoolSearch.removeAttribute('aria-activedescendant');
+    activeSchoolIndex = -1;
+  }
+
+  function filteredSchools() {
+    const q = schoolSearch.value.trim().toLowerCase();
+    if (!q) return schoolChoices;
+    return schoolChoices.filter(function (s) {
+      return s.name.toLowerCase().indexOf(q) >= 0 || s.school_id.toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderSchoolMenu() {
+    const list = filteredSchools();
+    activeSchoolIndex = -1;
+    schoolMenu.innerHTML = list.map(function (s, i) {
+      return '<button type="button" class="school-option" role="option" aria-selected="false" id="school-option-' + i + '" data-school-index="' + i + '">' +
+        CS.esc(s.name) + '<small>' + CS.esc(s.school_id) + '</small></button>';
+    }).join('') || '<div class="muted" style="padding:10px">没有匹配的学校</div>';
+    schoolMenu.querySelectorAll('[data-school-index]').forEach(function (b) {
+      b.onmousedown = function (e) { e.preventDefault(); };
+      b.onclick = function () { chooseSchool(list[Number(b.dataset.schoolIndex)]); };
+    });
+    schoolPicker.classList.add('open');
+    schoolSearch.setAttribute('aria-expanded', 'true');
+  }
+
+  function chooseSchool(school) {
+    schoolHidden.value = school.school_id;
+    schoolSearch.value = school.name;
+    $('schoolClear').hidden = false;
+    closeSchoolMenu();
+    setSchoolStatus('');
+  }
+
+  function clearSchool() {
+    schoolHidden.value = '';
+    schoolSearch.value = '';
+    $('schoolClear').hidden = true;
+    schoolSearch.focus();
+    renderSchoolMenu();
+  }
+
+  schoolSearch.addEventListener('focus', function () {
+    if (schoolsLoaded) renderSchoolMenu();
+  });
+  schoolSearch.addEventListener('input', function () {
+    // 输入即清除旧选择，防止显示“广东中学”却提交上一所学校编号。
+    schoolHidden.value = '';
+    $('schoolClear').hidden = !schoolSearch.value;
+    setSchoolStatus('');
+    renderSchoolMenu();
+  });
+  schoolSearch.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!schoolPicker.classList.contains('open')) renderSchoolMenu();
+      const options = Array.prototype.slice.call(schoolMenu.querySelectorAll('[data-school-index]'));
+      if (!options.length) return;
+      activeSchoolIndex = e.key === 'ArrowDown'
+        ? (activeSchoolIndex + 1) % options.length
+        : (activeSchoolIndex - 1 + options.length) % options.length;
+      options.forEach(function (b, i) {
+        b.classList.toggle('active', i === activeSchoolIndex);
+        b.setAttribute('aria-selected', i === activeSchoolIndex ? 'true' : 'false');
+      });
+      schoolSearch.setAttribute('aria-activedescendant', options[activeSchoolIndex].id);
+      options[activeSchoolIndex].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const list = filteredSchools();
+      if (!schoolPicker.classList.contains('open')) { renderSchoolMenu(); return; }
+      const school = list[activeSchoolIndex >= 0 ? activeSchoolIndex : (list.length === 1 ? 0 : -1)];
+      if (school) chooseSchool(school);
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); closeSchoolMenu(); schoolSearch.blur();
+    }
+  });
+  schoolSearch.addEventListener('blur', function () { setTimeout(closeSchoolMenu, 100); });
+  $('schoolClear').onclick = clearSchool;
+  document.addEventListener('click', function (e) {
+    if (!schoolPicker.contains(e.target)) closeSchoolMenu();
+  });
+
+  function updateSchoolField() {
+    $('schoolField').hidden = false;
+    schoolSearch.disabled = !schoolsLoaded;
+    if (!schoolsLoaded) closeSchoolMenu();
+    if (!schoolsLoaded) setSchoolStatus('学校目录尚未加载，请刷新页面后重试');
+  }
+
+
+  function setPwdVisible(inputId, btnId, show) {
+    const input = $(inputId);
+    const btn = $(btnId);
+    if (!input || !btn) return;
+    input.type = show ? 'text' : 'password';
+    btn.classList.toggle('showing', !!show);
+    btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btn.title = show ? '隐藏密码' : '显示密码';
+  }
+
+  function bindPwdEye(inputId, btnId) {
+    const input = $(inputId);
+    const btn = $(btnId);
+    if (!input || !btn) return;
+    // 防止点眼睛时输入框先失焦，保持光标位置
+    btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    btn.addEventListener('click', function () {
+      const show = input.type === 'password';
+      setPwdVisible(inputId, btnId, show);
+      input.focus({ preventScroll: true });
+      const end = input.value.length;
+      try { input.setSelectionRange(end, end); } catch (e) {}
+    });
+  }
+
+  bindPwdEye('loginPwd', 'loginPwdEye');
+  bindPwdEye('regPwd', 'regPwdEye');
+
+  function clearPwdError() {
+    const box = $('loginPwdErr');
+    if (box) { box.textContent = ''; box.classList.remove('show'); }
+    const field = $('loginPwd') && $('loginPwd').closest('.field');
+    if (field) field.classList.remove('invalid');
+  }
+
+  function showPwdError(text) {
+    const box = $('loginPwdErr');
+    if (box) { box.textContent = text; box.classList.add('show'); }
+    const field = $('loginPwd') && $('loginPwd').closest('.field');
+    if (field) field.classList.add('invalid');
+  }
+
+  ['loginId', 'loginPwd'].forEach(function (id) {
+    const el = $(id);
+    if (el) el.addEventListener('input', clearPwdError);
+  });
+
+  function setMsg(text, kind) {
+    const box = $('loginMsg');
+    box.textContent = text || '';
+    box.className = 'login-msg' + (text ? ' show ' + (kind || 'error') : '');
+    clearTimeout(msgTimer);
+    if (text) msgTimer = setTimeout(function () { box.className = 'login-msg'; }, 5000);
+  }
+
+  function loadSchools() {
+    setSchoolStatus('正在加载学校目录…');
+    return fetch('/api/auth/schools', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || !j || j.ok !== true || !Array.isArray(j.schools)) {
+            throw new Error((j && j.error) || ('学校目录加载失败 ' + r.status));
+          }
+          return j.schools;
+        });
+      })
+      .then(function (schools) {
+        if (!schools.length) throw new Error('暂无可用学校，请联系管理员先创建并启用学校');
+        const valid = schools.filter(function (s) {
+          return s && typeof s.school_id === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(s.school_id)
+            && typeof s.name === 'string' && s.name.length > 0;
+        });
+        if (!valid.length) throw new Error('学校目录数据无效，请联系管理员检查');
+        schoolChoices = valid.map(function (s) {
+          return { school_id: s.school_id, name: s.name.trim() };
+        });
+        // 只有一所学校时自动选中；多所学校必须由用户搜索并明确选择。
+        if (schoolChoices.length === 1) chooseSchool(schoolChoices[0]);
+        else { schoolSearch.value = ''; schoolHidden.value = ''; $('schoolClear').hidden = true; }
+        schoolsLoaded = true;
+        updateSchoolField();
+        setSchoolStatus('');
+        $('loginId').focus();
+      })
+      .catch(function (e) {
+        schoolsLoaded = false;
+        updateSchoolField();
+        setSchoolStatus(e.message || '学校目录加载失败，请刷新页面后重试');
+      });
+  }
+
+  function resetLoginForm() {
+    updateSchoolField();
+    setSchoolStatus(schoolsLoaded ? '' : '学校目录尚未加载，请刷新页面后重试');
+    setMsg('');
+    clearPwdError();
+    $('loginId').value = '';
+    $('loginPwd').value = '';
+    setPwdVisible('loginPwd', 'loginPwdEye', false);
+    $('loginId').focus();
+  }
+
+  function openReg() {
+    $('regModal').classList.add('show');
+    setTimeout(function () { $('regId').focus(); }, 50);
+  }
+
+  function closeReg() { $('regModal').classList.remove('show'); }
+
+  $('linkReg').onclick = openReg;
+  $('regClose').onclick = closeReg;
+  $('regModal').onclick = function (e) { if (e.target === $('regModal')) closeReg(); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('regModal').classList.contains('show')) closeReg();
+  });
+
+  updateSchoolField();
+  loadSchools();
+
+  $('loginForm').onsubmit = async function (e) {
+    e.preventDefault();
+    clearPwdError();
+    const uid = $('loginId').value.trim();
+    const pwd = $('loginPwd').value;
+    if (!uid) { setMsg('请输入账号'); $('loginId').focus(); return; }
+    if (!pwd) { setMsg(''); showPwdError('请输入密码'); $('loginPwd').focus(); return; }
+    const schoolId = $('schoolSelect').value;
+    if (!schoolsLoaded || !schoolId) {
+      setMsg('请先选择学校；学校目录加载失败时不能登录');
+      schoolSearch.focus();
+      return;
+    }
+    const btn = $('btnLogin');
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+    setMsg('');
+    try {
+      const rememberEl = document.getElementById('rememberMe');
+      // 不传 role：由服务端验证学校、密码后按账号真实角色签发会话。
+      const payload = { user_id: uid, password: pwd, school_id: schoolId, remember_me: !!(rememberEl && rememberEl.checked) };
+      const r = await CS.post('/api/auth/login', payload);
+      const actual = String((r.teacher && r.teacher.role) || '').toUpperCase();
+      const home = roleHomes[actual];
+      if (!home) throw new Error('账号角色无效，请联系管理员');
+      const destination = allowedNext[actual].has(requestedNext) ? requestedNext : home;
+      if (actual === 'STUDENT') {
+        // 学生使用独立 token 键，避免和同一浏览器里的教师/管理员会话互相覆盖。
+        localStorage.setItem('cs_student_token', r.token);
+        localStorage.setItem('cs_student_account', JSON.stringify(r.teacher || {}));
+        localStorage.setItem('dck_sid', r.teacher.user_id || uid);
+        localStorage.setItem('dck_sname', r.teacher.real_name || '');
+        localStorage.setItem('disc_sid', r.teacher.user_id || uid);
+        localStorage.setItem('disc_sname', r.teacher.real_name || '');
+        CS.setToken('');
+        // 课程 API 暂保留 Bearer 兼容；OJ 只使用同一次登录签发的 HttpOnly 会话。
+        location.href = destination;
+      } else {
+        CS.setToken(r.token);
+        localStorage.removeItem('cs_student_token');
+        localStorage.removeItem('cs_student_account');
+        localStorage.removeItem('dck_sid');
+        localStorage.removeItem('dck_sname');
+        localStorage.removeItem('disc_sid');
+        localStorage.removeItem('disc_sname');
+        location.href = destination;
+      }
+    } catch (err) {
+      if (err.code === 'bad_credentials') {
+        setMsg('');
+        showPwdError('账号、密码或学校不正确，请确认学生使用本校学号、教师使用工号');
+      } else {
+        setMsg(err.message || '登录失败，请检查账号、密码和学校');
+      }
+      $('loginPwd').select();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '登录';
+    }
+  };
+
+  $('btnRegister').onclick = async function () {
+    const uid = $('regId').value.trim();
+    const pwd = $('regPwd').value;
+    if (!uid) { CS.toast('请填写工号'); $('regId').focus(); return; }
+    if (!pwd || pwd.length < 6) { CS.toast('密码至少 6 位'); $('regPwd').focus(); return; }
+    const btn = $('btnRegister');
+    btn.disabled = true;
+    try {
+      const r = await CS.post('/api/auth/register', {
+        user_id: uid,
+        password: pwd,
+        real_name: $('regName').value.trim(),
+        school: $('regSchool').value.trim()
+      });
+      closeReg();
+      resetLoginForm();
+      $('loginId').value = uid;
+      $('loginPwd').value = '';
+      setMsg(r.message || '注册已提交，等待管理员审核', 'ok');
+    } catch (err) {
+      CS.toast('注册失败：' + (err.message || '请稍后重试'));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  (function boot() {
+    // 旧链接上的 role 参数不再限制入口，所有角色统一由账号真实身份决定。
+    resetLoginForm();
+    const params = new URLSearchParams(location.search);
+    const reason = params.get('reason');
+    if (reason === 'kicked') {
+      setMsg('该账号已在另一台设备登录，当前设备已下线', 'error');
+    } else if (reason === 'expired') {
+      setMsg('登录已失效，请重新登录', 'error');
+    } else if (reason === 'student_login_required' || reason === 'teacher_login_required') {
+      setMsg('请选择学校并使用学校开通的账号登录。', 'ok');
+    } else if (reason === 'password_changed') {
+      setMsg('密码已修改，请使用新密码重新登录。', 'ok');
+    } else if (reason === 'login_required') {
+      setMsg('请先登录后查看课程内容', 'error');
+    }
+  })();
+})();
+</script>
+</body>
+</html>

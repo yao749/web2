@@ -1,0 +1,16 @@
+[package]
+name = "domain"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+url = "2"
+
+[dev-dependencies]
+serde_json.workspace = true

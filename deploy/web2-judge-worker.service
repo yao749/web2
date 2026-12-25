@@ -1,0 +1,22 @@
+[Unit]
+Description=Web2 Native Judge Worker
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/web2/web2/judge-worker
+EnvironmentFile=/etc/web2/judge-worker.env
+# MYSQL_HOST=127.0.0.1 写在 EnvironmentFile；MySQL 端口只映射在宿主机回环，
+# 不再在启动时 docker inspect 容器 IP，MySQL 重建后也不受 IP 变化影响。
+ExecStart=/usr/bin/python3 /opt/web2/web2/judge-worker/worker.py
+Restart=always
+RestartSec=3
+TimeoutStopSec=25
+User=web2judge
+SupplementaryGroups=docker
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

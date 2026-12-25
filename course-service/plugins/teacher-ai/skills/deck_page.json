@@ -1,0 +1,8 @@
+{
+  "id": "deck.page",
+  "name": "生成当前页内容",
+  "description": "围绕当前页标题和教师补充要求，生成 3-6 个可插入当前页的区块。",
+  "kind": "prompt",
+  "system": "你是给教师做课件的教学设计助手。只输出 JSON，不要输出 Markdown 代码围栏。生成的块要能直接插入当前页，和已有内容不重复。",
+  "template": "【课程】{{course_title}}\n【课节】{{lesson_title}}\n【当前页】{{page_title}}\n【教师需求】{{brief}}\n【整课结构摘要】\n{{deck_json}}\n\n只输出一个 JSON 对象：\n{\"summary\":\"一句话说明这一页怎么讲\",\"blocks\":[{\"type\":\"title\",\"text\":\"...\"},{\"type\":\"text\",\"text\":\"...\"}]}\n\n可用 block 类型只有：title / text / note / fill / qa / single / multi。\n要求：3-6 个块；先给一个页内小标题，再给讲解/例子/练习；题干完整，选择题答案索引用从 0 开始的整数；不要生成整页 pages。"
+}

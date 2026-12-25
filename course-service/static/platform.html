@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<meta name="theme-color" content="#17352a">
+<title>综合教学平台</title>
+<link rel="stylesheet" href="/static/about.css?v=20261222about3">
+<style>
+:root{color-scheme:light;--ink:#17352a;--muted:#63756b;--green:#216947;--line:#dce8df;--surface:#fff;--bg:#f3f7f3;--sidebar:#f8fbf8;--soft:#eaf2ec}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(900px 420px at 50% -120px,#dcecdf 0,transparent 70%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.app-shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;padding:25px 16px;background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column}.side-brand{display:flex;align-items:center;gap:11px;padding:5px 9px 24px;font-size:16px;font-weight:750;letter-spacing:-.02em}.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#dcecdf;color:var(--green);font-size:18px}.side-caption{margin:14px 10px 7px;color:#84938a;font-size:10px;font-weight:750;letter-spacing:.14em}.side-link{display:flex;align-items:center;gap:11px;min-height:42px;padding:0 11px;border-radius:10px;color:#40564a;text-decoration:none;font-size:13px;font-weight:600;transition:background .18s,color .18s}.side-link:hover,.side-link:focus-visible{background:var(--soft);color:var(--green);outline:none}.side-link.active{background:#e4efe6;color:var(--green)}.side-icon{width:20px;text-align:center;font-size:15px}.side-bottom{margin-top:auto;padding:12px 10px;border-radius:11px;background:#edf3ed;color:var(--muted);font-size:11px;line-height:1.6}.content{min-width:0}main{width:min(1020px,calc(100% - 48px));margin:0 auto;padding:64px 0 48px}.eyebrow{font-size:12px;letter-spacing:.16em;font-weight:700;color:var(--green)}h1{margin:10px 0 8px;font-size:clamp(30px,5vw,48px);letter-spacing:-.04em}.lead{margin:0;color:var(--muted);font-size:16px;line-height:1.7}.modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:36px}.card{display:flex;flex-direction:column;min-height:260px;padding:26px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 12px 34px #17352a0d}.icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#e7f2e9;color:var(--green);font-size:24px}.card h2{margin:20px 0 8px;font-size:22px}.card p{margin:0;color:var(--muted);line-height:1.7}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:24px}a.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 17px;border-radius:10px;background:var(--green);color:#fff;text-decoration:none;font-weight:650}a.button.secondary{background:#eef4ef;color:var(--ink)}footer{margin-top:32px;color:var(--muted);font-size:13px;line-height:1.7}.notice{padding:14px 16px;border-radius:12px;background:#edf3ed}.mobile-nav-toggle{display:none}
+.plat-edge-toggle{position:fixed;left:0;top:50%;transform:translateY(-50%);width:26px;height:48px;padding:0;display:grid;place-items:center;z-index:900;border:1px solid rgba(33,105,71,.2);border-left:0;border-radius:0 12px 12px 0;background:rgba(255,255,255,.94);color:var(--green);box-shadow:0 6px 16px rgba(23,53,42,.14);font-size:20px;line-height:1;cursor:pointer;transition:background .16s ease,width .16s ease,box-shadow .16s ease}
+.plat-edge-toggle:hover{background:#eaf2ec;width:30px;box-shadow:0 8px 20px rgba(23,53,42,.2)}
+.plat-edge-toggle:focus-visible{outline:3px solid rgba(33,105,71,.35);outline-offset:2px}
+.app-shell.sidebar-collapsed{grid-template-columns:1fr}
+.app-shell.sidebar-collapsed .sidebar{display:none}
+@media(prefers-reduced-motion:reduce){.plat-edge-toggle{transition:none}}
+@media(max-width:760px){.app-shell{display:block}.sidebar{position:relative;width:100%;height:auto;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}.side-brand{padding:3px 3px 10px}.mobile-nav-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border:0;border-radius:9px;background:var(--soft);color:var(--ink);font:600 13px inherit;text-align:left;cursor:pointer}.side-nav{display:none;padding-top:8px}.sidebar.open .side-nav{display:block}.side-caption{margin-top:10px}.side-bottom{display:none}main{padding:34px 0 42px;width:min(1020px,calc(100% - 32px))}}@media(max-width:680px){.modules{grid-template-columns:1fr}.card{min-height:230px}}
+</style>
+</head>
+<body>
+<button type="button" class="plat-edge-toggle" id="btnPlatSideToggle" aria-label="收起导航" aria-expanded="true" aria-controls="sidebar" title="收起导航"><span aria-hidden="true">‹</span></button>
+<div class="app-shell" id="appShell">
+  <aside class="sidebar" id="sidebar" aria-label="平台导航">
+    <div class="side-brand"><span class="brand-mark" aria-hidden="true">课</span><span>综合教学平台</span></div>
+    <button class="mobile-nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="sideNav">
+      <span>功能导航</span><span aria-hidden="true">▾</span>
+    </button>
+    <nav class="side-nav" id="sideNav">
+      <div class="side-caption">课程与课堂</div>
+      <a class="side-link active" href="/" aria-current="page"><span class="side-icon" aria-hidden="true">⌂</span>平台首页</a>
+      <a class="side-link" href="/login"><span class="side-icon" aria-hidden="true">学</span>学生入口</a>
+      <a class="side-link" href="/login"><span class="side-icon" aria-hidden="true">教</span>教师 / 管理员入口</a>
+
+      <div class="side-caption">编程与评测</div>
+      <a class="side-link" href="/login"><span class="side-icon" aria-hidden="true">练</span>登录后从课程进入练习</a>
+      <a class="side-link" href="/programming"><span class="side-icon" aria-hidden="true">题</span>编程题库管理</a>
+
+      <div class="side-caption">学校与管理</div>
+      <a class="side-link" href="/schools"><span class="side-icon" aria-hidden="true">校</span>学校管理</a>
+      <a class="side-link" href="/login"><span class="side-icon" aria-hidden="true">权</span>管理员入口</a>
+      <button type="button" class="side-link" id="platformAbout" data-about-role="teacher"><span class="side-icon" aria-hidden="true">ⓘ</span>关于平台与角色</button>
+    </nav>
+    <div class="side-bottom">编程题库与学校管理需对应登录身份，权限由服务端校验。</div>
+  </aside>
+
+  <div class="content">
+    <main>
+      <div class="eyebrow">LEARNING PLATFORM</div>
+      <h1>综合教学平台</h1>
+      <p class="lead">课程课堂与编程评测，是同一教学平台中的两个功能模块。</p>
+      <section class="modules" aria-label="平台功能模块">
+        <article class="card">
+          <div class="icon" aria-hidden="true">课</div>
+          <h2>课程与课堂</h2>
+          <p>课程管理、课堂课件、教学资料、课堂互动与课程考试。</p>
+          <div class="actions">
+            <a class="button" href="/login">学生入口</a>
+            <a class="button secondary" href="/login">教师 / 管理员入口</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">码</div>
+          <h2>编程与评测</h2>
+          <p>编程练习、在线考试、代码自动评测、成绩分析与题解。</p>
+          <div class="actions">
+            <a class="button" id="programmingEntry" href="/oj/" hidden>进入编程评测</a>
+            <span id="programmingNotice" class="muted" role="status">登录并获得相应权限后开放</span>
+          </div>
+        </article>
+      </section>
+      <footer>
+        <div class="notice">课程课堂与编程评测共用平台身份。登录后进入编程评测无需再次登录；退出平台或修改密码会使平台会话失效。</div>
+      </footer>
+    </main>
+  </div>
+</div>
+<script>
+(function () {
+  // 侧栏收起：箭头固定在左侧中部，点击在 收起/展开 之间切换，状态本地保持。
+  var shell = document.getElementById('appShell');
+  var edgeBtn = document.getElementById('btnPlatSideToggle');
+  if (!shell || !edgeBtn) return;
+  var KEY = 'cs_platform_sidebar_collapsed';
+  function applyPlatformSide(collapsed, animate) {
+    shell.classList.toggle('sidebar-collapsed', collapsed);
+    edgeBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    edgeBtn.setAttribute('aria-label', collapsed ? '展开导航' : '收起导航');
+    edgeBtn.title = collapsed ? '展开导航' : '收起导航';
+    var arrow = edgeBtn.firstElementChild || edgeBtn;
+    if (arrow !== edgeBtn) arrow.textContent = collapsed ? '\u203a' : '\u2039';
+    if (!animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var mainEl = document.querySelector('.content');
+    if (mainEl && typeof mainEl.animate === 'function') {
+      mainEl.animate([
+        { transform: 'translateX(' + (collapsed ? '10px' : '-10px') + ')', opacity: .86 },
+        { transform: 'translateX(-3px)', opacity: 1, offset: .62 },
+        { transform: 'translateX(0)', opacity: 1 }
+      ], { duration: 440, easing: 'cubic-bezier(.22,1.2,.36,1)' });
+    }
+    if (typeof arrow.animate === 'function') {
+      var from = collapsed ? -90 : 90;
+      arrow.animate([
+        { transform: 'rotate(' + from + 'deg) scale(.7)' },
+        { transform: 'rotate(' + (-from * .12) + 'deg) scale(1.16)', offset: .6 },
+        { transform: 'rotate(0deg) scale(1)' }
+      ], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    }
+  }
+  applyPlatformSide(localStorage.getItem(KEY) === '1', false);
+  edgeBtn.addEventListener('click', function () {
+    var next = !shell.classList.contains('sidebar-collapsed');
+    localStorage.setItem(KEY, next ? '1' : '0');
+    applyPlatformSide(next, true);
+  });
+})();
+(function () {
+  var sidebar = document.getElementById('sidebar');
+  var toggle = document.getElementById('navToggle');
+  if (sidebar && toggle) {
+    toggle.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // 窄屏选择导航后收起，避免遮住正文。
+    sidebar.querySelectorAll('.side-nav a').forEach(function (link) {
+      link.addEventListener('click', function () {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+})();
+</script>
+<script>
+(async function () {
+  const entry = document.getElementById('programmingEntry');
+  const notice = document.getElementById('programmingNotice');
+  try {
+    const token = localStorage.getItem('cs_token') || localStorage.getItem('cs_student_token') || '';
+    const options = { credentials: 'same-origin', headers: token ? {Authorization: 'Bearer ' + token} : {} };
+    const identity = await fetch('/api/auth/me', options);
+    if (!identity.ok) return;
+    const user = await identity.json();
+    let allowed = user.role === 'STUDENT' || user.role === 'ADMIN';
+    if (user.role === 'TEACHER') {
+      const response = await fetch('/api/auth/my-platform-capabilities', options);
+      if (!response.ok) return;
+      const data = await response.json();
+      const capabilities = Array.isArray(data.capabilities) ? data.capabilities : [];
+      const subjects = Array.isArray(data.subjects) ? data.subjects : [];
+      allowed = capabilities.some(item => item.capability_key === 'programming') && subjects.some(item => item.subject === '信息技术');
+    }
+    if (allowed) {
+      if (user.role === 'STUDENT') {
+        entry.href = '/student#/';
+        entry.textContent = '选课后进入编程练习';
+      } else if (user.role === 'ADMIN') {
+        entry.href = '/programming';
+        entry.textContent = '编程题库管理';
+      } else {
+        entry.href = '/programming';
+        entry.textContent = '进入编程题库';
+      }
+      entry.hidden = false;
+      notice.hidden = true;
+    }
+  } catch (_) { /* 默认关闭：加载失败时不显示入口 */ }
+})();
+</script>
+<script src="/static/about.js?v=20261222about3"></script>
+</body>
+</html>

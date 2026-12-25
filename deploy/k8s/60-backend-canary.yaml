@@ -1,0 +1,52 @@
+# 平台灰度：默认 0 副本；验证时改为 1，与稳定版共用 course-service Service。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web2-platform-canary
+  namespace: web2
+  labels:
+    app: web2-platform
+    track: canary
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: web2-platform
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: web2-platform
+        service: course-service
+        track: canary
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: platform
+          image: web2-course-service:canary
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9000
+          envFrom:
+            - configMapRef:
+                name: web2-config
+            - secretRef:
+                name: web2-secrets
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+          volumeMounts:
+            - name: course-uploads
+              mountPath: /data/course-uploads
+            - name: course-upload-temp
+              mountPath: /data/course-upload-temp
+      volumes:
+        - name: course-uploads
+          persistentVolumeClaim:
+            claimName: web2-course-uploads
+        - name: course-upload-temp
+          emptyDir: {}

@@ -1,0 +1,24 @@
+# 平台原生监控：course-service 当前没有 Prometheus 端点。
+# 使用 blackbox_exporter 探测 /api/health；旧 Java Actuator 指标不再作为默认来源。
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: web2
+
+scrape_configs:
+  - job_name: web2-platform-health
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://course-service:9000/api/health
+          - http://web/api/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

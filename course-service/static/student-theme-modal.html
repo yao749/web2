@@ -1,0 +1,29 @@
+<div class="modal" id="studentThemeModal" aria-labelledby="studentThemeTitle">
+  <div class="box themebox">
+    <div class="head"><span class="t" id="studentThemeTitle">个性化界面背景</span><button class="btn small gray" id="studentThemeClose" type="button">关闭</button></div>
+    <div class="pad themepad">
+      <section class="theme-section">
+        <div class="theme-section-title"><b>界面预览</b><span class="muted">仅应用于你的学生账号</span></div>
+        <div class="theme-preview-card" id="studentThemePreview" style="margin-bottom:14px">
+          <div class="theme-preview-bar"><span class="theme-preview-dot"></span><span>学生学习空间</span></div>
+          <div class="theme-preview-body">
+            <div class="theme-preview-side"><i></i><i></i><i></i></div>
+            <div class="theme-preview-content"><div class="theme-preview-title">我的课程</div><div class="theme-preview-text"></div><div class="theme-preview-text short"></div></div>
+          </div>
+        </div>
+        <div class="theme-section-title"><b>背景图片</b><span class="muted" id="studentThemeFileName">未选择图片</span></div>
+        <div class="themeuploadrow">
+          <input type="file" id="studentThemeFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+          <button class="btn" id="studentThemePick" type="button">上传背景</button>
+          <button class="btn gray" id="studentThemeRemove" type="button">清除背景</button>
+        </div>
+        <div class="themegrid">
+          <label>铺法<select class="input" id="studentThemeFit"><option value="cover">铺满裁切</option><option value="contain">完整显示</option></select></label>
+          <label>白色遮罩<span class="themerange"><input type="range" id="studentThemeDim" min="0" max="80" step="1" value="18"><b id="studentThemeDimVal">18%</b></span></label>
+        </div>
+      </section>
+      <p class="muted themehint">支持 png / jpg / jpeg / webp / gif / bmp，最大 12MB。背景按学生账号独立保存。</p>
+      <div class="themedlg-actions"><span class="spacer"></span><button class="btn" id="studentThemeSave" type="button">保存并应用</button></div>
+    </div>
+  </div>
+</div>

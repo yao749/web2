@@ -1,0 +1,31 @@
+# 入口：Ingress（需集群已安装 ingress-nginx 之类的 Ingress Controller）
+#   /        -> web:80      （前端静态资源 + /api 反代由前端 Nginx 完成）
+#   /actuator -> 建议仅在运维网段开放，默认不对外暴露
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web2
+  namespace: web2
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"      # 与 multipart 上传上限对齐
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    # ---------- 灰度（二选一，与 60-backend-canary.yaml 配合） ----------
+    # 方式 A：后端副本比例灰度（无需注解，靠副本数自然分流）
+    # 方式 B：按权重分流到独立的 canary Service（需先存在该 Service）
+    # nginx.ingress.kubernetes.io/canary: "true"
+    # nginx.ingress.kubernetes.io/canary-weight: "10"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: web2.example.com     # 改成实际域名；无域名可省略 host 用 IP 访问
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

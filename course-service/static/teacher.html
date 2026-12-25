@@ -1,0 +1,1740 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>课程中心 · 教师端</title>
+<script>if (location.pathname === '/admin') document.title = '课程中心 · 管理员端';</script>
+<link rel="stylesheet" href="/site.css?v=20261223livestage1">
+<link rel="stylesheet" href="/static/about.css?v=20261222about3">
+<style>
+.deckdraftbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:0 0 10px;border:1px solid #e5b95f;background:#fff8e6;border-radius:10px;font-size:13px}
+.deckdraftbar.hidden,.deckdraftbadge.hidden{display:none}
+.deckdraftbadge{display:inline-block;padding:2px 8px;border-radius:999px;background:#b45309;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.deckpreviewhead .deckdraftbadge{margin-left:8px}
+.deckhistitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.deckhistitem.cur{border-color:#0f5132;background:#f3faf5}
+.deckhisthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.deckhisthead b{font-size:14px}
+.deckhistops{margin-left:auto;display:flex;gap:6px}
+.deckhistdiff{margin-top:8px;padding:8px 10px;background:#f6f8f6;border-radius:8px;font-size:12.5px;white-space:pre-wrap;max-height:220px;overflow:auto}
+.deckhistdesc{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+</style>
+<script src="/static/ocr/tesseract.min.js" defer></script>
+</head>
+<body class="teacher-page">
+<script>if (location.pathname !== '/admin') document.body.classList.add('classroom-ui');</script>
+<div class="topbar">
+  <span class="brand"><svg class="brandmark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4C8 4 4.5 5.6 3 7v12c1.5-1.4 5-3 9-3s7.5 1.6 9 3V7c-1.5-1.4-5-3-9-3z" fill="#e9c46a"/><path d="M12 4v12" stroke="#143024" stroke-width="1.6"/><path d="M6.5 9.5c1.5-.7 3-1 4.5-1M6.5 12.5c1.5-.7 3-1 4.5-1" stroke="#143024" stroke-width="1.1" stroke-linecap="round"/></svg><span id="brandTitle">课程中心 · 教师端</span></span>
+  <span class="spacer"></span>
+  <button id="btnAbout" type="button">关于</button>
+  <button id="btnProfile" class="hidden">个人中心</button>
+  <a href="/schools" id="btnSchoolApply" class="btn small gray hidden">学校管理 / 学科申请</a>
+  <button id="btnLogout" class="hidden">退出</button>
+</div>
+
+<div class="schedalert" id="schedAlert" role="status" aria-live="assertive">
+  <span class="schedbell" aria-hidden="true">铃</span>
+  <div class="schedalertbody">
+    <b id="schedAlertTitle">要上课了</b>
+    <span id="schedAlertText"></span>
+  </div>
+  <button class="btn small gray" id="btnSchedAlertGo" type="button">看课表</button>
+  <button class="schedalertclose" id="btnSchedAlertClose" type="button" aria-label="关闭提醒">×</button>
+</div>
+
+<div class="wrap">
+  <div id="authBox" class="panel auth hidden">
+    <h3>教师登录</h3>
+    <div class="field"><label>工号 / 账号</label><input class="input" id="loginId" placeholder="例如 teacher1"></div>
+    <div class="field"><label>口令</label><input class="input" id="loginPwd" type="password"></div>
+    <button class="btn" id="btnLogin">登录</button>
+    <p class="muted" style="margin-top:14px">还没有账号？<a href="javascript:void(0)" id="linkReg" class="link">点击注册</a>（角色自动为教师）</p>
+  </div>
+
+  <div id="dash" class="hidden">
+    <button type="button" class="sb-toggle" id="btnSideToggle" aria-label="收起工作台" aria-expanded="true" title="收起工作台"><span aria-hidden="true">‹</span></button>
+    <div class="workbench">
+      <aside class="sidebar" aria-label="教师工作台侧边栏">
+        <div class="sbhead">
+          <div class="sbhead-main">
+            <div class="sbtitle">教师工作台</div>
+            <div class="muted" id="sideWho">未登录</div>
+          </div>
+        </div>
+        <div class="sbsec">
+          <nav id="teacherSideNav" class="teacher-side-nav" aria-label="教师功能导航">
+            <button type="button" class="teacher-nav-item on" data-teacher-page="home" aria-current="page">
+              <span class="tnav-icon" aria-hidden="true">▤</span><span><b>我的课程</b><small>仅课程内容</small></span>
+            </button>
+            <button type="button" class="teacher-nav-item" data-teacher-page="schedule">
+              <span class="tnav-icon" aria-hidden="true">▦</span><span><b>课表与上课提醒</b><small>上传课表与上课提醒</small></span>
+            </button>
+            <button type="button" class="teacher-nav-item" data-teacher-page="cert">
+              <span class="tnav-icon" aria-hidden="true">▧</span><span><b>证书存放</b><small>分类归档与原文件下载</small></span>
+            </button>
+            <button type="button" class="teacher-nav-item" data-teacher-page="suggest">
+              <span class="tnav-icon" aria-hidden="true">✎</span><span><b>建议反馈</b><small>提交建议与查看处理进度</small></span>
+            </button>
+            <button type="button" class="teacher-nav-item" data-teacher-page="classes">
+              <span class="tnav-icon" aria-hidden="true">♧</span><span><b>我的班级</b><small>学生名册导入与班级管理</small></span>
+            </button>
+            <button type="button" class="teacher-nav-item" data-teacher-page="grades">
+              <span class="tnav-icon" aria-hidden="true">◫</span><span><b>成绩管理</b><small>成绩导入、排名与进退步</small></span>
+            </button>
+          </nav>
+          <div id="teacherSideTools">
+            <div class="sbrow"><span>我的课程</span><span class="tag" id="sideCount">0</span></div>
+            <div class="sidesearch">
+              <input class="input" id="sideSearch" placeholder="搜索课程标题…" autocomplete="off" aria-label="搜索课程">
+            </div>
+            <div class="sidechips" id="sideSubjects" aria-label="按学科筛选课程"></div>
+            <div class="sidelist" id="tabs" aria-label="课程列表"></div>
+          </div>
+          <nav id="adminSideNav" class="admin-side-nav hidden" aria-label="管理员功能分类">
+            <div class="admin-nav-heading">管理功能 <span id="adminSuggestionBadge" class="unread-badge hidden" aria-label="未读反馈数量">0</span></div>
+            <button class="admin-nav-item on" type="button" data-admin-panel="adminPanel"><span class="admin-nav-icon" aria-hidden="true">▤</span><span><b>教学事务</b><small>教师审核、导入与建议</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="internAdminPanel"><span class="admin-nav-icon" aria-hidden="true">◷</span><span><b>实习申请</b><small>转正与继续实习审批</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="closureAdminPanel"><span class="admin-nav-icon" aria-hidden="true">◇</span><span><b>账号注销</b><small>申请审批与资料清理</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="stuAdminPanel"><span class="admin-nav-icon" aria-hidden="true">♧</span><span><b>学生与班级</b><small>学生库与导入审批</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="schoolCapabilityPanel"><span class="admin-nav-icon" aria-hidden="true">⌖</span><span><b>入校特批</b><small>已有账号加入本校授权</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="platformCapabilityPanel"><span class="admin-nav-icon" aria-hidden="true">⬡</span><span><b>平台权限</b><small>教师能力与身份映射</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="ojMappingPanel"><span class="admin-nav-icon" aria-hidden="true">⌘</span><span><b>编程评测</b><small>课程班级与 OJ 关联</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="aiAdminPanel"><span class="admin-nav-icon" aria-hidden="true">✧</span><span><b>AI 解题分析</b><small>接口、模型与启用开关</small></span></button>
+            <button class="admin-nav-item" type="button" data-admin-panel="suggestAdminPanel"><span class="admin-nav-icon" aria-hidden="true">✎</span><span><b>反馈建议</b><small>查看与处理教师反馈</small></span><span id="adminSuggestionNavBadge" class="unread-badge hidden" aria-label="未读反馈数量">0</span></button>
+          </nav>
+        </div>
+        <div class="sbfoot">
+          <button class="btn small gray" id="btnSideNew">＋ 新建课程</button>
+          <button class="sidelink" id="btnSideLogout">退出登录</button>
+        </div>
+      </aside>
+      <main class="maincol">
+    <div class="panel homepanel" id="homePanel">
+      <div class="homehead">
+        <div class="homeintro">
+          <div class="homeeyebrow">教师工作台</div>
+          <h2 class="hometitle">我的课程 <span class="homebadge">按学科</span></h2>
+          <p class="muted" id="homeWho">—</p>
+        </div>
+        <div class="homeacts">
+          <button class="btn homeprimary" id="btnHomeNew" type="button">＋ 新建课程</button>
+          <input class="input" id="homeSearch" placeholder="搜索课程标题…" autocomplete="off">
+        </div>
+      </div>
+      <div class="homestats" id="homeStats"></div>
+      <div class="sidechips homechips" id="homeSubjects"></div>
+      <div class="kgrid" id="homeGrid"></div>
+      <p class="muted home-tip">点卡片进入课程；进去后就是章节、资料、班级、看板与讨论区。</p>
+      <div class="home-tools hidden" aria-hidden="true">
+        <div class="schedcard" id="schedCard">
+          <div class="schedmain">
+            <div class="schedkicker">我的课表 · 上课提醒</div>
+            <div class="schedtitle" id="schedTodayTitle">还没有课表</div>
+            <div class="schedsub" id="schedTodaySub">上传 Excel 或课表图片，按上课时间提醒你</div>
+            <div class="schedchips" id="schedTodayList"></div>
+            <div class="schednext" id="schedNext"></div>
+          </div>
+          <div class="schedacts">
+            <button class="btn schedprimary" id="btnSchedManage" type="button">上传 / 管理课表</button>
+            <button class="btn schedghost" id="btnSchedNotify" type="button">开启系统提醒</button>
+          </div>
+        </div>
+        <div class="certcard" id="certCard">
+          <div class="certmain">
+            <div class="certkicker">证书存放 · 分类归档</div>
+            <div class="certtitle" id="certCardTitle">还没有证书</div>
+            <div class="certsub" id="certCardSub">上传证书图片或 PDF，按分类存放，随时下载原文件</div>
+            <div class="certchips" id="certCardCats"></div>
+          </div>
+          <div class="certacts">
+            <button class="btn certprimary" id="btnCertUpload" type="button">上传证书</button>
+            <button class="btn certghost" id="btnCertManage" type="button">管理证书</button>
+          </div>
+        </div>
+        <div class="suggestcard" id="suggestCard">
+          <div class="suggestmain">
+            <div class="suggestkicker">建议反馈</div>
+            <div class="suggesttitle" id="suggestCardTitle">有建议可以直接提给管理员</div>
+            <div class="suggestsub" id="suggestCardSub">功能建议、课程与教学、使用问题都可以提交</div>
+          </div>
+          <div class="suggestacts">
+            <button class="btn suggestprimary" id="btnSuggestOpen" type="button">提交建议</button>
+            <button class="btn suggestghost" id="btnSuggestHistory" type="button">查看记录</button>
+          </div>
+        </div>
+        <div class="schedcard hidden" id="schoolAdminCard">
+          <div class="schedmain">
+            <div class="schedkicker" id="schoolAdminKicker">平台管理 · 多校租户</div>
+            <div class="schedtitle">学校管理</div>
+            <div class="schedsub" id="schoolAdminSub">创建学校、把账号加入学校、任命每校最多 2 名小管理员。</div>
+          </div>
+          <div class="schedacts">
+            <a class="btn schedprimary" href="/schools">进入学校管理 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel hidden schedpanel" id="schedulePanel">
+      <div class="schedpanelhead">
+        <button class="btn small gray" id="btnSchedBack" type="button">← 返回工作台</button>
+        <div class="schedpanelh">
+          <h2>我的课表</h2>
+          <p class="muted" id="schedPanelMeta">还没有上传课表</p>
+        </div>
+        <button class="btn small danger" id="btnSchedDelete" type="button">清空课表</button>
+      </div>
+      <div class="schedpanelbody">
+        <div class="schedgrid">
+          <section class="schedbox">
+            <div class="schedboxhead">
+              <div>
+                <h3>上传课表</h3>
+                <p class="muted">Excel 自动解析成周课表；图片可识别成草稿，也可直接点格子手动编辑。</p>
+              </div>
+              <span class="tag" id="schedKindTag">未上传</span>
+            </div>
+            <div class="schedtitlefield">
+              <label for="schedTitle">课表名称</label>
+              <input class="input" id="schedTitle" maxlength="60" placeholder="例如 2026 秋季课表">
+            </div>
+            <div class="scheddrop" id="schedDrop" role="button" tabindex="0">
+              <b>点击选择，或把文件拖到这里</b>
+              <span>.xlsx / .xls / .xlsm，或 png / jpg / webp 图片（最大 20MB）</span>
+            </div>
+            <input type="file" id="schedFile" accept=".xlsx,.xls,.xlsm,image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="scheduploadstate" id="schedUploadState"></div>
+            <div class="schedpreviewwrap hidden" id="schedPreviewWrap">
+              <div class="schedpreviewhead">
+                <span id="schedPreviewName"></span>
+                <button class="btn small gray" id="btnSchedDownload" type="button">下载原文件</button>
+              </div>              <img id="schedPreviewImg" class="hidden" alt="课表原图预览">
+              <div class="schedfilebadge hidden" id="schedPreviewFile"></div>
+            </div>
+          </section>
+          <section class="schedbox">
+            <h3>提醒设置</h3>
+            <p class="muted">按浏览器本地时间，在每节课开始前弹出站内横幅；开启系统提醒后还会发浏览器通知。</p>
+            <div class="schedfieldrow">
+              <label for="schedRemind">提前提醒</label>
+              <select id="schedRemind">
+                <option value="0">上课时提醒</option>
+                <option value="5">提前 5 分钟</option>
+                <option value="10">提前 10 分钟</option>
+                <option value="15">提前 15 分钟</option>
+                <option value="30">提前 30 分钟</option>
+                <option value="60">提前 60 分钟</option>
+              </select>
+            </div>
+            <div class="schednotifybox">
+              <div>
+                <b>系统通知</b>
+                <span id="schedNotifyState">未开启</span>
+              </div>
+              <button class="btn small gray" id="btnSchedNotify2" type="button">开启</button>
+            </div>
+            <p class="muted schedhint">提醒依赖教师端页面打开；关掉页面后不会继续推送。</p>
+          </section>
+        </div>
+
+        <section class="schedbox schedentriesbox">
+          <div class="schedboxhead">
+            <div>
+              <h3>周课表</h3>
+              <p class="muted">点任意格子编辑课程、时间和颜色；同一格可放多节课。</p>
+            </div>
+            <div class="schedgridacts">
+              <button class="btn small gray" id="btnSchedOcr" type="button" disabled>识别图片成课表</button>
+              <button class="btn small" id="btnSchedAdd" type="button">＋ 添加一节</button>
+            </div>
+          </div>
+          <div class="schedgridmeta">
+            <span id="schedGridMeta">还没有课程</span>
+            <span class="schedlegend" id="schedLegend"></span>
+          </div>
+          <div class="scheduploadstate schedocrstate" id="schedOcrState"></div>
+          <div class="schedweekwrap">
+            <table class="schedweektbl">
+              <thead>
+                <tr>
+                  <th class="schedslotth">节次</th>
+                  <th>周一</th><th>周二</th><th>周三</th><th>周四</th>
+                  <th>周五</th><th>周六</th><th>周日</th>
+                </tr>
+              </thead>
+              <tbody id="schedWeekBody"></tbody>
+            </table>
+          </div>
+          <div class="schedempty hidden" id="schedEmpty">还没有课程。点空白格子添加，或上传课表图片后点“识别图片成课表”。</div>
+          <div class="schedsavebar">
+            <span id="schedSaveState">修改后记得保存</span>
+            <button class="btn" id="btnSchedSave" type="button">保存课表</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="modal schedcellmodal" id="schedCellModal">
+      <div class="box schedcellbox">
+        <div class="head">
+          <span class="t" id="schedCellTitle">编辑课程</span>
+          <button class="btn small gray" id="btnSchedCellClose" type="button">关闭</button>
+        </div>
+        <div class="schedcellbody">
+          <div class="schedcellfields">
+            <label for="schedCellCourse">课程名称</label>
+            <input class="input" id="schedCellCourse" maxlength="80" placeholder="例如 信息技术">
+            <label for="schedCellDay">星期</label>
+            <select id="schedCellDay">
+              <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+              <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+              <option value="7">周日</option>
+            </select>
+            <label for="schedCellSlot">节次</label>
+            <select id="schedCellSlot"></select>
+            <div class="schedcelltimepair">
+              <div><label for="schedCellStart">开始</label><input type="time" id="schedCellStart"></div>
+              <div><label for="schedCellEnd">结束</label><input type="time" id="schedCellEnd"></div>
+            </div>
+            <label for="schedCellRoom">教室 / 地点</label>
+            <input class="input" id="schedCellRoom" maxlength="100" placeholder="可不填">
+            <label for="schedCellClass">班级</label>
+            <input class="input" id="schedCellClass" maxlength="100" placeholder="可不填">
+            <label for="schedCellNote">备注</label>
+            <input class="input" id="schedCellNote" maxlength="200" placeholder="合班、教师或识别提示">
+          </div>
+          <div class="schedcellcolor">
+            <div class="schedcellcolorhead">
+              <b>课程颜色</b>
+              <span>用作周课表格子底色，方便区分学科</span>
+            </div>
+            <div class="schedswatches" id="schedSwatches"></div>
+          </div>
+          <div class="schedcellerr" id="schedCellErr"></div>
+        </div>
+        <div class="schedcellfoot">
+          <button class="btn small danger" id="btnSchedCellDelete" type="button">删除这一节</button>
+          <span class="spacer"></span>
+          <button class="btn small gray" id="btnSchedCellCancel" type="button">取消</button>
+          <button class="btn" id="btnSchedCellSave" type="button">保存这一节</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel hidden schedpanel certpanel" id="certPanel">
+      <div class="schedpanelhead">
+        <button class="btn small gray" id="btnCertBack" type="button">← 返回工作台</button>
+        <div class="schedpanelh">
+          <h2>我的证书</h2>
+          <p class="muted" id="certPanelMeta">还没有证书</p>
+        </div>
+        <span class="tag" id="certPanelCount">0 张</span>
+      </div>
+      <div class="schedpanelbody">
+        <section class="certuploadbox">
+          <div class="schedboxhead">
+            <div>
+              <h3>上传证书</h3>
+              <p class="muted">支持图片和 PDF，单个不超过 20MB；同一张证书只会存一份原文件。</p>
+            </div>
+            <span class="tag">教师私有</span>
+          </div>
+          <div class="certuploadgrid">
+            <div class="certdrop" id="certDrop" role="button" tabindex="0">
+              <b id="certDropTitle">点击选择证书，或拖到这里</b>
+              <span id="certDropSub">png / jpg / jpeg / webp / gif / bmp，或 PDF</span>
+            </div>
+            <input type="file" id="certFile" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf" hidden>
+            <div class="certfields">
+              <label for="certTitle">证书名称</label>
+              <input class="input" id="certTitle" maxlength="80" placeholder="可不填，默认用文件名">
+              <label for="certCategory">分类</label>
+              <input class="input" id="certCategory" maxlength="30" list="certCatList" placeholder="例如 教师资格证 / 荣誉证书">
+              <datalist id="certCatList"></datalist>
+              <button class="btn certsubmit" id="btnCertDoUpload" type="button" disabled>上传证书</button>
+            </div>
+          </div>
+          <div class="certuploadstate" id="certUploadState"></div>
+        </section>
+
+        <div class="certfilterbar">
+          <span class="certfilterlabel">分类</span>
+          <div class="certfilter" id="certFilter"></div>
+        </div>
+        <div class="certgrid" id="certGrid"></div>
+        <div class="certempty hidden" id="certEmpty">
+          <b>还没有证书</b>
+          <span>先在上方选择证书图片或 PDF，填写一个分类再上传。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal certviewmodal" id="certViewModal">
+      <div class="box certviewbox">
+        <div class="certviewhead">
+          <span class="t" id="certViewTitle">证书预览</span>
+          <button class="btn small gray" id="certViewDownload" type="button">下载原文件</button>
+          <button class="btn small gray" id="certViewClose" type="button">关闭</button>
+        </div>
+        <div class="certviewbody" id="certViewBody"></div>
+      </div>
+    </div>
+
+    <div class="panel hidden suggestpanel" id="suggestPanel">
+      <div class="panelhead">
+        <button class="btn small gray" id="btnSuggestBack" type="button">返回</button>
+        <h3 style="margin:0">建议反馈</h3>
+        <div class="spacer"></div>
+        <span class="tag" id="suggestPanelCount">0 条</span>
+      </div>
+      <div class="panelbody">
+      <p class="muted" style="margin:0 0 14px">这里的建议只有管理员能看到，提交后可在下方跟踪处理状态。</p>
+      <section class="suggestformbox">
+        <div class="suggestformhead">
+          <div>
+            <h4>提交一条建议</h4>
+            <p class="muted">说清楚遇到的问题或想要的功能，管理员会按顺序处理。</p>
+          </div>
+          <span class="tag">仅所选接收方可见</span>
+        </div>
+        <div class="suggestformgrid">
+          <div class="suggestfield">
+            <label for="suggestCategory">建议类型</label>
+            <select id="suggestCategory">
+              <option value="功能建议">功能建议</option>
+              <option value="课程与教学">课程与教学</option>
+              <option value="使用问题">使用问题</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="suggestfield">
+            <label for="suggestRecipient">提交给</label>
+            <select id="suggestRecipient">
+              <option value="PLATFORM_ADMIN">大管理员（平台功能与权限）</option>
+              <option value="SCHOOL_ADMIN">小管理员（本校教学事务）</option>
+            </select>
+          </div>
+          <div class="suggestfield suggestfield-main">
+            <label for="suggestContent">建议内容</label>
+            <textarea id="suggestContent" maxlength="2000" placeholder="例如：希望能把证书按学期筛选，或者上课时想加一个随机点名开关。"></textarea>
+            <div class="suggestcharcount"><span id="suggestCharCount">0</span> / 2000</div>
+          </div>
+        </div>
+        <div class="suggestformfoot">
+          <span class="muted" id="suggestSubmitState"></span>
+          <div class="spacer"></div>
+          <button class="btn primary" id="btnSuggestSubmit" type="button">提交反馈</button>
+        </div>
+      </section>
+      <div class="suggestminehead">
+        <h3 style="margin:0">我的提交</h3>
+        <div class="spacer"></div>
+        <button class="btn small gray" id="btnSuggestRefresh" type="button">刷新</button>
+      </div>
+      <div class="suggestmine" id="suggestMineList"></div>
+      <div class="suggestempty" id="suggestMineEmpty">还没有提交过建议，上面的第一条会出现在这里。</div>
+      </div>
+    </div>
+
+    <div class="panel admin-content hidden" id="adminPanel">
+      <header class="admin-page-head">
+        <div><span class="admin-eyebrow">平台运营</span><h2>教学事务</h2><p class="muted">集中处理教师入驻、批量导入、课程转让与教学建议。</p></div>
+        <a class="btn gray" href="/schools">学校管理 <span aria-hidden="true">↗</span></a>
+      </header>
+      <section class="admin-section">
+        <div class="admin-section-head"><div><h3>教师注册审核</h3><p class="muted" id="pendingHint">暂无待审核的注册申请</p></div><button class="btn small gray" id="btnRefreshPending" type="button">刷新</button></div>
+        <div class="filelist admin-list" id="pendingList"></div>
+      </section>
+      <section class="admin-section">
+        <div class="admin-section-head"><div><h3>批量导入教师 / 实习生</h3><p class="muted">Excel 导入后免审批直接可用；实习生仅平台主管理员可设置使用期限。</p></div><span class="tag">平台管理</span></div>
+        <div class="admin-import-grid">
+          <div class="admin-upload"><span class="admin-upload-icon" aria-hidden="true">XLS</span><div><b>选择教师导入文件</b><p class="muted">工号、姓名、初始密码、角色与使用期限；学校以页面选择为准，表格可留空</p><input type="file" id="tImpFile" accept=".xlsx" aria-label="教师导入文件"><label class="admin-field" style="margin-top:12px"><span>导入学校（必选）</span><select class="input" id="tImportSchool"><option value="">请选择学校</option></select></label></div>
+          <div class="admin-actions"><a class="btn small gray" href="/api/teachers/template.xlsx">下载模板</a><button class="btn small" id="btnTImp" type="button">开始导入</button></div>
+        </div>
+        <div id="tImpResult" class="admin-result muted" aria-live="polite"></div>
+      </section>
+      <section class="admin-section">
+        <div class="admin-section-head"><div><h3>课程转让审批</h3><p class="muted">教师发起的课程转让；批准后课程归属变更到接收教师。</p></div><button class="btn small gray" id="btnTfRefresh" type="button">刷新</button></div>
+        <div id="tfAdminList" class="filelist admin-list"></div>
+      </section>
+    </div>
+
+    <div class="panel admin-content hidden" id="suggestAdminPanel">
+      <header class="admin-page-head">
+        <div><span class="admin-eyebrow">教师声音</span><h2>反馈建议</h2><p class="muted">集中查看教师提交给大管理员的功能建议、课程教学与使用问题。</p></div>
+        <div class="admin-head-actions"><span class="tag warn" id="suggestAdminPending">未读 0</span><button class="btn small gray" id="btnAdminSuggestRefresh" type="button">刷新</button></div>
+      </header>
+      <section class="admin-section">
+        <div class="suggestadminlist" id="suggestAdminList"></div>
+      </section>
+    </div>
+
+    <div class="panel admin-content hidden" id="schoolCapabilityPanel">
+      <header class="admin-page-head">
+        <div><span class="admin-eyebrow">学校权限</span><h2>入校特批</h2><p class="muted">为指定学校的小管理员开放“已有平台账号加入本校”能力，不影响日常师生导入。</p></div>
+        <span class="tag">主管理员专属</span>
+      </header>
+      <div class="admin-notice"><span class="admin-notice-icon" aria-hidden="true">i</span><p><b>独立能力，单独授权</b><br>被特批账号仍须是目标学校有效小管理员。撤销后立即禁止入校，历史审计记录保留。</p></div>
+      <section class="admin-section">
+        <div class="admin-section-head"><div><h3>授予 / 撤销特批</h3><p class="muted">请填写学校编号、小管理员账号和可追溯的特批原因。</p></div><button class="btn small gray" id="btnSchoolCapabilityRefresh" type="button">刷新名单</button></div>
+        <div class="admin-form-grid">
+          <label class="admin-field"><span>学校编号</span><input class="input" id="schoolCapabilitySchool" placeholder="例如 school01" maxlength="32" autocomplete="off"></label>
+          <label class="admin-field"><span>小管理员账号</span><input class="input" id="schoolCapabilityUser" placeholder="教师工号" maxlength="32" autocomplete="off"></label>
+          <label class="admin-field"><span>操作类型</span><select class="input" id="schoolCapabilityAction"><option value="grant">授予特批</option><option value="revoke">撤销特批</option></select></label>
+          <label class="admin-field admin-field-wide"><span>特批原因</span><input class="input" id="schoolCapabilityReason" placeholder="说明授予或撤销原因（5～500 字）" maxlength="500"></label>
+        </div>
+        <div class="admin-form-foot"><span class="muted">保存前会再次确认，请核对学校与账号。</span><button class="btn" id="btnSchoolCapabilitySave" type="button">保存特批</button></div>
+      </section>
+      <section class="admin-section admin-section-tinted">
+        <div class="admin-section-head"><div><h3>当前特批名单</h3><p class="muted">填写学校编号后刷新，可查看已授权账号。</p></div></div>
+        <div class="admin-result" id="schoolCapabilityList" aria-live="polite">选择学校编号后刷新，可查看当前特批名单。</div>
+      </section>
+    </div>
+
+    <div class="panel admin-content hidden" id="internAdminPanel">
+      <header class="admin-page-head">
+        <div><span class="admin-eyebrow">账号生命周期</span><h2>实习申请审批</h2><p class="muted">审批转正或继续实习申请；账号资料保留，角色与期限在批准后更新。</p></div>
+        <div class="admin-head-actions"><select class="input admin-filter" id="internStatusFilter" aria-label="实习申请状态"><option value="PENDING">待审批</option><option value="APPROVED">已批准</option><option value="REJECTED">已拒绝</option><option value="">全部</option></select><button class="btn small gray" id="btnInternRefresh" type="button">刷新</button></div>
+      </header>
+      <div class="admin-summary-grid"><div class="admin-summary"><span>转正</span><b>INTERN → TEACHER</b><p>取消使用期限</p></div><div class="admin-summary"><span>继续实习</span><b>INTERN → INTERN</b><p>确认新的到期日</p></div><div class="admin-summary"><span>资料处理</span><b>完整保留</b><p>审批不删除课件</p></div></div>
+      <div class="filelist admin-list" id="internAdminList"></div>
+    </div>
+
+    <div class="panel admin-content hidden" id="closureAdminPanel">
+      <header class="admin-page-head">
+        <div><span class="admin-eyebrow">账号生命周期</span><h2>账号注销</h2><p class="muted">处理教师注销申请，或为退休、离职场景执行直接注销与资料清理。</p></div>
+        <div class="admin-head-actions"><select class="input admin-filter" id="closureStatusFilter" aria-label="注销申请状态"><option value="PENDING">待审批</option><option value="APPROVED">已批准</option><option value="REJECTED">已拒绝</option><option value="">全部</option></select><button class="btn small gray" id="btnClosureRefresh" type="button">刷新</button></div>
+      </header>
+      <div class="admin-notice admin-notice-danger"><span class="admin-notice-icon" aria-hidden="true">!</span><p><b>注销不可恢复</b><br>批准后立即吊销会话并删除私有资料；已转让课程和学校共享学生名册保留。物理文件删除失败时可重试遗留文件。</p></div>
+      <section class="admin-section">
+        <div class="admin-section-head"><div><h3>注销申请</h3><p class="muted">审批前请确认账号身份和影响范围。</p></div><button class="btn small gray" id="btnClosureRetryFiles" type="button">重试遗留文件删除</button></div>
+        <div class="filelist admin-list" id="closureAdminList"></div>
+      </section>
+      <section class="admin-section admin-danger-zone">
+        <div class="admin-section-head"><div><h3>直接注销指定账号</h3><p class="muted">先查询资料统计并二次确认，再执行不可恢复的清理。</p></div><span class="tag warn">高风险操作</span></div>
+        <div class="admin-form-grid">
+          <label class="admin-field"><span>教师工号</span><input class="input" id="directClosureId" maxlength="32" placeholder="输入教师工号" autocomplete="off"></label>
+          <label class="admin-field"><span>注销原因</span><input class="input" id="directClosureReason" maxlength="500" placeholder="至少 5 个字"></label>
+          <div class="admin-field admin-field-wide"><button class="btn small gray" id="btnClosurePreview" type="button">查看将删除的资料</button><button class="btn small danger" id="btnDirectClosure" type="button">确认注销并清理</button></div>
+        </div>
+        <div class="admin-result muted" id="directClosureSummary" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="panel hidden" id="stuImportPanel">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">
+        <h3 style="margin:0;flex:1">学生名册导入（Excel）</h3>
+        <a class="btn small gray" href="/api/students/template.xlsx">下载模板</a>
+        <button class="btn small gray" id="btnStuRefresh">刷新</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px">只收 .xlsx 文件，表头需含「学号 / 姓名 / 入学年份 / 班级」。提交后等管理员审批，批准后才进入学生库。</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="stuFile" accept=".xlsx" style="font-size:13px">
+        <button class="btn small" id="btnStuUpload">提交审批</button>
+      </div>
+      <div class="filelist" id="stuImportList" style="margin-top:12px"></div>
+      <h4 style="margin:16px 0 6px">我的班级（一年有效期）</h4>
+      <p class="muted" style="margin:0 0 8px">班级自创建起存活一年，到期自动解绑学生；由管理员上传 Excel 重新调整成员。</p>
+      <div id="teaClassBox"></div>
+      <h4 style="margin:20px 0 6px">学生留级特批申请</h4>
+      <p class="muted" style="margin:0 0 8px">教师填写学生学号、目标届别和目标行政班后提交；平台管理员批准后才会调整当前届别和行政班，原始入学年份不会改变。</p>
+      <div class="admin-inline-form" style="flex-wrap:wrap">
+        <label class="admin-field"><span>学校</span><select class="input" id="retentionTeaSchool"><option value="">请选择学校</option></select></label>
+        <label class="admin-field"><span>学生学号</span><input class="input" id="retentionStudentNo" maxlength="32" placeholder="输入本校学生学号" autocomplete="off"></label>
+        <label class="admin-field"><span>目标届别</span><input class="input" id="retentionTargetCohort" type="number" min="2000" max="2100" placeholder="例如 2026"></label>
+        <label class="admin-field"><span>目标行政班</span><select class="input" id="retentionTargetClass"><option value="">先选择学校</option></select></label>
+        <label class="admin-field" style="flex:1;min-width:220px"><span>申请原因</span><input class="input" id="retentionReason" maxlength="500" placeholder="说明留级原因"></label>
+        <button class="btn small" id="btnRetentionApply" type="button">提交申请</button>
+      </div>
+      <div class="filelist admin-list" id="teaRetentionList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel hidden grdpanel" id="gradePanel">
+      <div class="grdhead">
+        <div>
+          <div class="homeeyebrow">成绩台账 · 水平比较 + 垂直比较</div>
+          <h2>成绩管理</h2>
+          <p class="muted" id="grdMeta">在线考试判分后自动入台账；线下考试成绩用 Excel 导入，统一在台账里排名、看进退步。</p>
+        </div>
+        <div class="grdhead-ops">
+          <label class="grdlabel" for="grdClassSelect">班级</label>
+          <select class="input" id="grdClassSelect" aria-label="选择班级"></select>
+          <button class="btn small gray" id="btnGrdRefresh" type="button">刷新</button>
+        </div>
+      </div>
+
+      <div class="grdgrid">
+        <section class="grdcard">
+          <div class="grdcard-head">
+            <h3>考试批次</h3>
+            <span class="tag" id="grdExamCount">0 场</span>
+          </div>
+          <p class="muted grd-tip">点一场考试查看分析；在线考试标「在线」，Excel 导入标「线下」。</p>
+          <div id="grdExamList" class="grdlist"></div>
+        </section>
+        <section class="grdcard">
+          <div class="grdcard-head">
+            <h3>导入线下成绩</h3>
+            <a class="btn small gray" href="/static/grade_template.xlsx" download>下载 Excel 模板</a>
+          </div>
+          <p class="muted grd-tip">表头：学号 / 姓名 / 分数 / 满分 / 考试名称 / 科目 / 考试日期 / 班级。表内非空列优先，空列取下方表单；同一场考试重复导入按学号覆盖。</p>
+          <div class="grdform">
+            <label class="grdfield"><span>考试名称</span><input class="input" id="grdImpExam" maxlength="80" placeholder="例如 期中考试"></label>
+            <label class="grdfield"><span>科目</span><input class="input" id="grdImpSubject" maxlength="40" placeholder="例如 信息技术"></label>
+            <label class="grdfield"><span>考试日期</span><input class="input" id="grdImpDate" type="date"></label>
+            <label class="grdfield"><span>满分</span><input class="input" id="grdImpFull" type="number" min="1" step="0.5" value="100"></label>
+          </div>
+          <div class="grdimportrow">
+            <input id="grdImpFile" type="file" accept=".xlsx">
+            <button class="btn" id="btnGrdImport" type="button">导入成绩</button>
+          </div>
+          <p class="grdmsg" id="grdImpMsg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="grdcard grdanalysis" id="grdAnalysisCard">
+        <div class="grdcard-head">
+          <h3 id="grdAnalysisTitle">成绩分析</h3>
+          <span class="tag hidden" id="grdSourceTag"></span>
+        </div>
+        <div id="grdAnalysisBody"><p class="muted">先选择班级和一场考试。</p></div>
+      </section>
+    </div>
+
+    <div class="panel admin-content hidden" id="platformCapabilityPanel">
+      <header class="admin-page-head"><div><span class="admin-eyebrow">平台授权</span><h2>教师能力授权</h2><p class="muted">按工号逐个显式授权，不按姓名、学科或课程自动推断。</p></div><span class="tag">主管理员专属</span></header>
+      <section class="admin-section">
+        <div class="admin-section-head"><div><h3>定位教师账号</h3><p class="muted">读取当前授权后，再按需调整平台能力和 OJ 身份映射。</p></div><button class="btn small gray" id="btnCapabilityLoad" type="button">查询</button></div>
+        <div class="admin-inline-form"><label class="admin-field"><span>教师工号</span><input class="input" id="capabilityTeacherId" maxlength="32" placeholder="输入教师工号" autocomplete="off"></label><button class="btn small gray" id="btnCapabilityInspect" type="button">读取当前授权</button></div>
+        <div id="capabilityTeacherState" class="filelist admin-list admin-result"></div>
+      </section>
+      <div id="capabilityGrantControls" class="hidden">
+        <section class="admin-section"><div class="admin-section-head"><div><h3>显式 OJ 身份映射</h3><p class="muted">只关联已人工核实的 OJ 账号。</p></div></div><div class="admin-inline-form"><label class="admin-field"><span>OJ 账号</span><input class="input" id="capabilityOjUserId" maxlength="32" placeholder="已核实的 OJ 账号" autocomplete="off"></label><button class="btn small" id="btnOjIdentitySave" type="button">保存账号映射</button><button class="btn small gray" id="btnOjIdentityClear" type="button">解除映射</button></div></section>
+        <section class="admin-section"><div class="admin-section-head"><div><h3>模块能力</h3><p class="muted">编程能力由服务端校验，未授权时拒绝访问。</p></div></div><div id="capabilityCatalog" class="filelist admin-list"></div></section>
+        <section class="admin-section"><div class="admin-section-head"><div><h3>学科资格</h3><p class="muted">学科资格不自动开通编程平台能力。</p></div></div><div class="admin-inline-form"><label class="admin-field"><span>学科名称</span><input class="input" id="capabilitySubject" maxlength="80" placeholder="例如 信息技术"></label><button class="btn small" id="btnSubjectGrant" type="button">授予学科资格</button></div></section>
+      </div>
+    </div>
+
+    <div class="panel admin-content oj-mapping hidden" id="ojMappingPanel">
+      <div class="oj-map-head">
+        <div><span class="oj-eyebrow">平台管理 / 身份与名册</span><h3>课程与编程评测关联</h3><p class="muted">明确身份，安全同步。课程课堂与 OJ 共享教学流程，保留各自业务记录。</p></div>
+        <button class="btn gray" id="btnOjMappingRefresh" type="button">刷新映射</button>
+      </div>
+      <div class="oj-policy"><strong>仅显式关联，不自动匹配</strong><span>姓名、学号和班名仅供人工核对。同步不修改考试配置、提交或成绩，但可能影响考试准入。</span></div>
+      <div class="oj-map-scope"><label for="ojCourseClassSelect">当前课程班级</label><select class="input" id="ojCourseClassSelect" aria-describedby="ojScopeHint"></select><span class="muted" id="ojScopeHint">先选择课程班级，再核对学生与 OJ 班级。</span></div>
+      <div class="oj-map-stats" id="ojMappingStats" aria-live="polite"><span class="muted">选择班级后显示关联概况</span></div>
+      <div class="oj-map-grid">
+        <section class="oj-map-card">
+          <div class="oj-step-head"><span class="oj-step">01</span><div><h4>核对学生身份</h4><p class="muted">课程名册记录 → OJ 学生账号</p></div></div>
+          <label for="courseStudentSelect">课程名册学生</label><select class="input" id="courseStudentSelect"></select>
+          <label for="ojUserSearch">查找 OJ 账号</label><input class="input" id="ojUserSearch" placeholder="搜索账号 ID 或姓名" autocomplete="off">
+          <label for="ojUserSelect">准确的 OJ 学生账号</label><select class="input" id="ojUserSelect"></select>
+          <div class="ai-actions"><button class="btn" id="btnSaveOjStudentMap" type="button">保存学生关联</button></div>
+          <details class="oj-roster-details" open><summary>查看名册与已有映射</summary><div id="ojStudentMappingList" class="filelist oj-scroll-list"></div></details>
+        </section>
+        <section class="oj-map-card">
+          <div class="oj-step-head"><span class="oj-step">02</span><div><h4>关联 OJ 班级</h4><p class="muted">保存映射不会立即改变班级成员</p></div></div>
+          <label for="ojClassSearch">查找 OJ 班级</label><input class="input" id="ojClassSearch" placeholder="搜索班级名称或教师 ID" autocomplete="off">
+          <label for="ojClassSelect">目标 OJ 班级</label><select class="input" id="ojClassSelect"></select>
+          <div class="ai-actions"><button class="btn" id="btnSaveOjClassMap" type="button">保存班级关联</button></div>
+          <div class="oj-sync-guide"><span class="oj-step">03</span><div><strong>预览后再同步</strong><p class="muted">仅清理平台拥有的成员关系，保留 OJ 人工成员。预览失效后必须重新确认。</p></div></div>
+          <div id="ojClassMappingList" class="filelist"></div>
+        </section>
+      </div>
+      <div id="ojSyncPreview" class="oj-preview hidden" aria-live="polite"></div>
+      <details class="oj-audit"><summary>最近管理员操作记录 <span class="muted">全平台最近 100 条</span></summary><div id="ojMappingAudit" class="filelist oj-scroll-list"></div></details>
+    </div>
+
+    <div class="panel admin-content hidden" id="stuAdminPanel">
+      <header class="admin-page-head"><div><span class="admin-eyebrow">学生数据</span><h2>学生与班级</h2><p class="muted">审批导入批次、维护学生库并管理班级有效期。</p></div><button class="btn small gray" id="btnStuAdminRefresh" type="button">刷新</button></header>
+      <section class="admin-section"><div class="admin-section-head"><div><h3>导入审批</h3><p class="muted" id="stuPendingHint">暂无导入批次</p></div></div><div class="filelist admin-list" id="stuPendingList"></div></section>
+      <section class="admin-section"><div class="admin-section-head"><div><h3>管理员直接导入</h3><p class="muted">免审批，确认文件后立即入库。</p></div><span class="tag">平台管理</span></div><div class="admin-import-grid"><div class="admin-upload"><span class="admin-upload-icon" aria-hidden="true">XLS</span><div><b>选择学生导入文件</b><p class="muted">学校以页面选择为准；表格学校列可留空，填写时须与所选学校一致</p><input type="file" id="stuAdminFile" accept=".xlsx" aria-label="学生导入文件"><label class="admin-field" style="margin-top:12px"><span>导入学校（必选）</span><select class="input" id="stuImportSchool"><option value="">请选择学校</option></select></label></div><div class="admin-actions"><a class="btn small gray" href="/api/students/template.xlsx">下载模板</a><button class="btn small" id="btnStuDirect" type="button">直接导入</button></div></div></section>
+      <section class="admin-section"><div class="admin-section-head"><div><h3>学生库 <span class="muted" id="stuTotal"></span></h3><p class="muted">按学校、入学年份、班级或关键词定位学生；CSV 单次最多导出 5000 人。</p></div><div class="admin-head-actions"><button class="btn small gray" id="btnStuExport" type="button">导出 CSV</button></div></div><div class="admin-inline-form"><label class="admin-field"><span>学校</span><select class="input" id="stuExportSchool"><option value="">全部学校</option></select></label><label class="admin-field"><span>入学年份</span><input class="input" id="stuExportYear" type="number" min="2000" max="2100" placeholder="如 2026"></label><label class="admin-field"><span>班级</span><select class="input" id="stuExportClass"><option value="">全部班级</option></select></label><label class="admin-field"><span>搜索学生</span><input class="input" id="stuSearch" placeholder="搜学号 / 姓名 / 班级…"></label><button class="btn small gray" id="btnStuSearch" type="button">搜索</button></div><div id="stuList" class="admin-result"></div></section>
+      <section class="admin-section"><div class="admin-section-head"><div><h3>留级特批审批</h3><p class="muted">教师发起申请；批准前不改变学生届别和行政班。</p></div><button class="btn small gray" id="btnRetentionAdminRefresh" type="button">刷新</button></div><div class="filelist admin-list" id="adminRetentionList"></div></section>
+      <section class="admin-section"><div class="admin-section-head"><div><h3>班级有效期</h3><p class="muted">一年到期自动解绑；上传 Excel 可为班级重调成员。</p></div><div class="admin-head-actions"><button class="btn small gray" id="btnClassRefresh" type="button">刷新</button><button class="btn small gray" id="btnClassSweep" type="button">立即清扫到期</button></div></div><div id="stuClassBox"></div></section>
+    </div>
+
+    <div class="panel admin-content hidden" id="aiAdminPanel">
+      <header class="admin-page-head"><div><span class="admin-eyebrow">平台配置</span><h2>AI 解题分析</h2><p class="muted">配置 OpenAI 兼容接口。密钥仅服务端保存，学生端只能调用分析。</p></div><span class="tag" id="aiStateTag">未启用</span></header>
+      <div class="admin-notice"><span class="admin-notice-icon" aria-hidden="true">AI</span><p><b>先保存，再测试连接</b><br>支持 OpenAI、DeepSeek、通义和本地 Ollama 等兼容接口；学生做完题后可逐题获取分析。</p></div>
+      <div class="aiconf">
+        <label class="aifield"><span>接口地址</span>
+          <input class="input" id="aiBaseUrl" placeholder="https://api.openai.com/v1" autocomplete="off">
+        </label>
+        <label class="aifield"><span>模型名称</span>
+          <input class="input" id="aiModel" placeholder="gpt-4o-mini / deepseek-chat …" autocomplete="off">
+        </label>
+        <label class="aifield"><span>API Key <em id="aiKeyHint" class="muted"></em></span>
+          <input class="input" id="aiKey" type="password" placeholder="留空则沿用已保存的密钥" autocomplete="new-password">
+        </label>
+        <label class="aifield"><span>系统提示词</span>
+          <textarea class="input" id="aiPrompt" rows="4" placeholder="设定 AI 的分析语气与要求…"></textarea>
+        </label>
+        <div class="aifield ai-switch-row">
+          <span id="aiEnabledLabel">启用 AI 解题分析</span>
+          <span class="ai-switch-wrap">
+            <span class="ai-switch-state" id="aiEnabledState">已关闭</span>
+            <label class="ios-switch" for="aiEnabled">
+              <input type="checkbox" id="aiEnabled" aria-labelledby="aiEnabledLabel" aria-describedby="aiEnabledState">
+              <span class="knob"></span>
+            </label>
+          </span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px">
+          <button class="btn small" id="btnAiSave">保存配置</button>
+          <button class="btn small gray" id="btnAiTest">保存并测试连接</button>
+          <span class="muted" id="aiMsg" style="font-size:12.5px"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="editPanel">
+      <button class="btn small gray homeback" id="btnBackHome">← 我的课程</button>
+
+      <div class="coursehead">
+        <div class="ct">
+          <h2 id="curTitle"></h2>
+          <p class="cm" id="curMeta">—</p>
+        </div>
+        <div class="cacts">
+          <span class="tag" id="curCount"></span>
+          <button class="btn small gray" id="btnToggleCourse">隐藏/公开</button>
+        </div>
+      </div>
+
+      <div class="coursebar">
+        <label class="cb"><span>课程</span><select class="input" id="cbCourse"></select></label>
+        <label class="cb"><span>章节</span><select class="input" id="cbLesson"></select></label>
+        <span class="cbcrumbs muted" id="cbPath">课程 › 章节</span>
+      </div>
+
+      <div class="livebar sticky" id="liveBar">
+        <div style="flex:1;min-width:170px">
+          <div class="livepill idle" id="livePill"><span class="dot"></span><span id="livePillText">当前没有进行中的课</span></div>
+          <div class="muted" id="liveState" style="font-size:12.5px">选择教学班级后点「开始上课」；跟随开关仅教师可调整</div>
+        </div>
+        <label class="followtoggle" id="followToggle" title="跟随开关只能由教师调整；关闭后学生保留当前课件">
+          <input type="checkbox" id="btnFollowLive" checked disabled>
+          <span>学生课件跟随</span>
+        </label>
+        <span class="lstep" id="liveStep"></span>
+        <button class="btn small gray hidden" id="btnLiveAnswers" title="查看学生当前逐题作答情况">做题面板</button>
+        <button class="btn small gray hidden" id="btnRollCall" title="上课期间随机点名">随机点名</button>
+        <label class="cb live-class-pick" id="liveClassPick" title="选择本次上课的教学班级；上课后不可更改">
+          <span>上课班级</span>
+          <select class="input" id="liveClassSelect" disabled>
+            <option value="">全班 / 整门课</option>
+          </select>
+        </label>
+        <button class="btn small" id="btnStartLive">开始上课</button>
+        <button class="btn small gray" id="btnPrevLive" aria-label="上一个课件" title="上一个课件">上一个</button>
+        <button class="btn small gray" id="btnNextLive" aria-label="下一个课件" title="下一个课件（键盘 ← →）">下一个</button>
+        <button class="btn small danger" id="btnEndLive">结束上课</button>
+      </div>
+
+      <div class="liveanswers hidden" id="liveAnswersPanel" style="margin:0 0 14px;border:1px solid #d7e4db;border-radius:12px;background:#fff;padding:12px 14px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <b id="laTitle">课堂实时做题</b>
+          <span class="muted" id="laMeta" style="font-size:12.5px"></span>
+          <span style="margin-left:auto;display:flex;gap:6px">
+            <button class="btn small gray" id="btnLaRefresh">刷新</button>
+            <button class="btn small gray" id="btnLaClose">收起</button>
+          </span>
+        </div>
+        <div id="laBody"><div class="muted">读取中……</div></div>
+      </div>
+
+      <div class="coursebody">
+      <nav class="tabbar vnav teacher-course-nav" id="tabBar" role="tablist" aria-label="课程分区" aria-orientation="vertical">
+        <button type="button" data-tab="overview" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>概览</span></button>
+        <button type="button" data-tab="lessons" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>章节</span><span class="tb-badge" id="tbLessons"></span></button>
+        <button type="button" data-tab="materials" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>资料</span><span class="tb-badge" id="tbMat"></span></button>
+        <button type="button" data-tab="classes" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.2"/><path d="M15 20c0-2.5 1.6-4.5 4-5"/></svg>班级</span><span class="tb-badge" id="tbClasses"></span></button>
+        <button type="button" data-tab="plan" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 13h6M9 17h4"/></svg>教案</span><span class="tb-badge" id="tbPlan"></span></button>
+        <button type="button" data-tab="board" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-8M12 20V6M18 20v-5M3 20h18"/></svg>看板</span><span class="tb-badge warn hidden" id="tbBoard"></span></button>
+        <button type="button" data-tab="growth" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>成长曲线</span></button>
+        <button type="button" data-tab="exams" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>考试</span><span class="tb-badge" id="tbExams"></span></button>
+        <button type="button" data-tab="discussion" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3c-1.5 0-3-.4-4.2-1L3 20l1.3-4.9A8.3 8.3 0 1 1 21 11.5z"/></svg>讨论</span><span class="tb-badge warn hidden" id="tbDisc"></span></button>
+        <button type="button" class="hidden" id="courseProgrammingNav" data-course-tab="programming" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg>编程</span></button>
+        <button type="button" data-tab="settings" role="tab"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.5" fill="#fff"/><circle cx="15" cy="16" r="2.5" fill="#fff"/></svg>设置</span></button>
+      </nav>
+      <div class="panescol">
+
+      <!-- ============ 概览 ============ -->
+      <section class="tabpane" data-pane="overview" role="tabpanel">
+        <div class="ovgrid" id="ovGrid"></div>
+        <p class="ovnote" id="ovNote">—</p>
+        <h3>快捷操作</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" id="btnQuickDeck">＋ 新建课堂课件</button>
+          <button class="btn small gray" id="btnQuickPage">＋ 新建页面课件</button>
+          <button class="btn small gray" id="btnQuickUpload">上传资料</button>
+          <button class="btn small gray" id="btnQuickBoard">课堂看板</button>
+          <button class="btn small gray" id="btnQuickDisc">讨论区</button>
+          <button class="btn small gray hidden" id="btnQuickProgramming">编程题库</button>
+        </div>
+        <h3 style="margin-top:20px">最近章节</h3>
+        <div class="lessonlist" id="ovLessons"></div>
+      </section>
+
+      <!-- ============ 资料 ============ -->
+      <section class="tabpane hidden" data-pane="materials" role="tabpanel">
+        <div class="seghead">
+          <h3 style="margin:0;flex:1">资料</h3>
+          <span class="segpub">学生可下载</span>
+        </div>
+        <p class="muted" style="margin:4px 0 12px">资料学生和教师都能下载；上传入口只开给教师。上传到“当前章节”时会自动挂成课件条目。</p>
+        <div class="dropzone" id="drop">
+          <div class="big">把资料拖到这里，或点击选择文件</div>
+          <div class="muted">PDF / 图片 / 视频 / 网页(HTML) / PPT / Word / ZIP，单个最大 300MB，可多选</div>
+          <input type="file" id="file" multiple class="hidden">
+        </div>
+        <div id="progress" class="muted" style="margin-top:10px"></div>
+        <div class="progwrap hidden" id="progWrap">
+          <div class="progbar"><div class="progfill" id="progFill"></div></div>
+          <div class="progtip">
+            <span id="progTip">准备上传…</span>
+            <button class="btn small gray" id="btnUpCancel">取消上传</button>
+          </div>
+        </div>
+        <div class="filelist" id="files" style="margin-top:14px"></div>
+      </section>
+
+      <!-- ============ 班级 ============ -->
+      <section class="tabpane hidden" data-pane="classes" role="tabpanel">
+        <div class="seghead">
+          <h3 style="margin:0;flex:1">课程班级</h3>
+          <span class="segpub">一门课可挂多个班</span>
+        </div>
+        <p class="muted" style="margin:4px 0 12px">
+          这里挂的是本人名下的教学班，也可以挂本校其他活跃班级（同校在职教师 / 小管理员）。班级成员在「我的班级 / 学生名册」里维护；当前看板与名单仍按整门课汇总。
+        </p>
+        <div class="courseclassadd">
+          <select class="input" id="courseClassSelect" aria-label="选择要添加的班级"></select>
+          <button class="btn small" id="btnCourseClassAdd" type="button">添加班级</button>
+          <button class="btn small gray" id="btnCourseClassRefresh" type="button">刷新</button>
+          <button class="btn small gray" id="btnCourseClassRoster" type="button">学生名册</button>
+        </div>
+        <div class="courseclassgrid" id="courseClassList">
+          <div class="muted">读取中……</div>
+        </div>
+      </section>
+
+      <!-- ============ 教案 ============ -->
+      <section class="tabpane hidden" data-pane="plan" role="tabpanel">
+        <div class="seghead">
+          <h3 style="margin:0;flex:1">教案与教学设计</h3>
+          <span class="segplan">仅教师可见</span>
+          <button class="btn small gray" id="btnPlanUp">上传教案</button>
+          <input type="file" id="planFile" multiple class="hidden">
+        </div>
+        <p class="muted" style="margin:4px 0 12px">教案、教学设计、导学案放这里。学生端看不到，你自己能在线预览和下载。</p>
+        <div class="filelist" id="plans"></div>
+      </section>
+
+      <!-- ============ 章节与课件 ============ -->
+      <section class="tabpane hidden" data-pane="lessons" role="tabpanel">
+        <div class="teachbar">
+          <h3 style="margin:0;flex:1">章节</h3>
+          <button class="btn small gray" id="btnReloadTeach">刷新</button>
+        </div>
+        <div class="grid3">
+          <div class="field"><label>新章节标题</label><input class="input" id="lessonTitleInput" placeholder="第1章 图片变数字"></div>
+          <div class="field"><label>这一章讲什么（可空）</label><input class="input" id="lessonSummaryInput" placeholder="从像素讲到数字"></div>
+          <div class="field"><label>&nbsp;</label><button class="btn small" id="btnAddLesson">新增章节</button></div>
+        </div>
+        <div id="lessonList" class="lessonlist"></div>
+
+        <div class="teachbar" style="margin-top:18px">
+          <h3 style="margin:0;flex:1">课件条目</h3>
+          <button class="btn small" id="btnNewDeck">＋ 新建课堂课件</button>
+          <button class="btn small gray" id="btnImportPptx" title="上传 .pptx，自动拆成可编辑的页面">导入 PPTX</button>
+          <label class="muted" style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px" title="PPT 里划分了「节」时，每节导入成一份独立课件，直接保存到当前课时"><input type="checkbox" id="pptxSplit"> 按节拆分</label>
+          <input type="file" id="pptxFileInput" accept=".pptx" hidden>
+          <button class="btn small gray" id="btnNewPage">＋ 新建页面课件</button>
+        </div>
+        <p class="muted" style="margin:4px 0 12px">
+          “课堂课件”按页组织，像做 PPT：每页放标题、正文、图片、题目，可加页、拖动排序、撤销；
+          保存后自动生成教师版与学生版。“页面课件”适合直接粘贴现成 HTML。
+        </p>
+
+        <div class="deckeditor hidden" id="deckEditor">
+          <div class="deckhead">
+            <input class="input" id="deckTitle" placeholder="课件标题（学生端会显示）">
+            <select class="input" id="deckLesson" style="flex:0 0 auto;max-width:200px"></select>
+            <div class="deckverbtns" id="deckVerTabs" role="tablist" aria-label="课件版本">
+              <button type="button" data-deck-ver="student" class="on">学生版</button>
+              <button type="button" data-deck-ver="teacher">教师版 · 含答案</button>
+            </div>
+            <span class="muted" id="deckVerHint">学生版：学生端使用</span>
+            <button class="btn small gray" id="btnDeckPreviewT">预览教师版</button>
+            <button class="btn small gray" id="btnDeckPreviewS">预览学生版</button>
+            <button class="btn small" id="btnDeckCanvas" title="像做 PPT 一样：全屏画布上直接拖块、缩放、改字">画布编辑</button>
+            <button class="btn small gray" id="btnDeckLayout" title="在自由画布（PPT 式绝对定位）与文档流（自动重排）之间切换">版式：文档流</button>
+            <button class="btn small gray" id="btnDeckStats">作答统计</button>
+            <button class="btn small deckai-btn" id="btnDeckAi">✦ AI 助手</button>
+            <button class="btn small gray" id="btnDeckUndo" title="撤销（Ctrl+Z）">撤销</button>
+            <button class="btn small" id="btnDeckSave">保存课件</button>
+            <button class="btn small gray" id="btnDeckCancel">取消</button>
+          </div>
+          <div class="deckdraftbar hidden" id="deckDraftBar">
+            <span class="deckdraftbadge">AI 草稿 · 未发布</span>
+            <b id="deckDraftVersion">v1</b>
+            <span class="muted" id="deckDraftHint">学生暂时看不到；预览确认后点「保存并发布」</span>
+            <button class="btn small gray" id="btnDeckDraftHistory" type="button">版本历史</button>
+            <span class="muted" id="deckDraftHistoryInfo"></span>
+          </div>
+          <div class="deckai hidden" id="deckAiPanel">
+            <div class="deckaihead">
+              <div class="deckaititle">
+                <b>AI 课件助手</b>
+                <span class="ai-badge" id="deckAiBadge">未配置</span>
+                <span class="muted" id="deckAiWho"></span>
+              </div>
+              <button class="deckaix" id="btnDeckAiClose" type="button">收起</button>
+            </div>
+            <div class="deckaitabs">
+              <button class="on" id="aiTabRun" type="button">对话制作</button>
+              <button id="aiTabMcp" type="button">MCP 补丁</button>
+              <button id="aiTabDrafts" type="button">AI 草稿</button>
+              <button id="aiTabConfig" type="button">配置</button>
+            </div>
+
+            <div class="deckaipane" id="aiRunPane">
+              <div class="airow">
+                <label>技能
+                  <select class="input" id="aiSkill"></select>
+                </label>
+                <label class="aipath hidden" id="aiPathWrap">本地资料路径
+                  <input class="input" id="aiPath" placeholder="例如：课程说明.md">
+                </label>
+              </div>
+              <textarea class="input aiprompt" id="taiPrompt" rows="2" placeholder="例如：做一份关于人工智能的 8 页课件；或继续要求：第二页加一个生活例子，再出一道单选题。"></textarea>
+              <div class="ai-chat" id="aiChatMessages" aria-live="polite" aria-label="AI 课件对话记录"></div>
+              <div class="ainote">先选“生成整课大纲”描述课程主题；收到结果后点击“追加为页”。继续对话修改时，可选中当前页再点击“替换当前页”。AI 只返回结构化补丁，不会直接覆盖或保存课件。</div>
+              <div class="ai-actions">
+                <button class="btn small" id="btnAiRun" type="button">发送并生成</button>
+                <button class="btn small gray" id="btnAiAppendPage" type="button" disabled>追加为页</button>
+                <button class="btn small gray" id="btnAiInsertBlocks" type="button" disabled>插入当前页</button>
+                <button class="btn small gray" id="btnAiReplacePage" type="button" disabled>替换当前页</button>
+                <button class="btn small gray" id="btnAiCopy" type="button" disabled><svg class="copyico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M5.5 15.5v-10a2 2 0 0 1 2-2h10"/></svg>复制</button>
+                <span class="muted" id="aiState"></span>
+              </div>
+              <div class="ai-result hidden" id="aiResult">
+                <div class="ai-summary" id="aiSummary"></div>
+                <div class="ai-issues" id="aiIssues"></div>
+                <pre class="ai-text" id="aiText"></pre>
+              </div>
+            </div>
+
+            <div class="deckaipane hidden" id="aiMcpPane">
+              <div class="ainote">
+                把豆包 MCP 工具返回的 JSON 粘贴到这里。这里只把补丁应用到编辑器，不直接写库；应用后先看底部「当前页效果」，确认再保存。
+              </div>
+              <textarea class="input aiprompt" id="mcpPatchText" rows="8" placeholder='{"ok":true,"version":"student","target":"insert_blocks","patch":{"summary":"...","blocks":[...]}}'></textarea>
+              <div class="ai-actions">
+                <button class="btn small" id="btnMcpParse" type="button">解析补丁</button>
+                <button class="btn small gray" id="btnMcpClear" type="button">清空</button>
+                <span class="muted" id="mcpState"></span>
+              </div>
+              <div class="ainote">
+                可用工具：course_list / lesson_list / deck_list / deck_read / deck_schema / deck_propose_patch / courseware_schema / courseware_create_draft / courseware_update_draft / courseware_draft_versions / courseware_list_drafts / courseware_upload_asset / courseware_delete_draft。补丁支持 pages、blocks；target 为 append_pages / insert_blocks / replace_page；草稿版本工具支持 list / diff / rollback。
+              </div>
+            </div>
+
+            <div class="deckaipane hidden" id="aiDraftsPane">
+              <div class="ainote">
+                豆包本地连接器生成的整课草稿会显示在这里。草稿先作为隐藏材料保存在目标课时，<b>不会自动覆盖或发布</b>；点「预览并确认」查看效果，确认后在课件编辑器底部点「保存并发布」，学生才看得到。
+              </div>
+              <div class="ai-actions">
+                <button class="btn small gray" id="btnAiDraftsRefresh" type="button">刷新草稿</button>
+                <span class="muted" id="aiDraftsState"></span>
+              </div>
+              <div id="aiDraftList" class="aidraftlist"></div>
+            </div>
+
+            <div class="deckaipane hidden" id="aiConfigPane">
+              <div class="ainote" id="taiHelperBox">
+                <b>本地 AI 助手（免装 Python）：</b>
+                <a class="btn small gray" id="btnTaiDownload" href="/static/tools/TeacherBridge.exe?v=20261222f" download="TeacherBridge.exe">下载 TeacherBridge.exe</a>
+                <div style="margin-top:6px;line-height:1.8">
+                  ① 下载后双击运行 TeacherBridge.exe（Windows 单文件，窗口会显示本次 Token；自动探测本机 CC-Router 或 Ollama；若之前下载过旧版，请关闭旧窗口后重新下载覆盖）；<br>
+                  ② 把 Token 填到下面「直连 Token」，勾选「浏览器直连本地 Bridge（不经服务器）」；下面的「模型」可选：默认自动探测，点检测后会列出本机可用模型，也可以手动填 model-llm 等（改动立即生效并保存到 exe 旁的配置文件，下次启动仍用这个模型）；<br>
+                  ③ 点「检测本机 Bridge」确认在线即可开始用 AI 做课件。
+                </div>
+                <div class="ai-actions">
+                  <button class="btn small gray" id="btnTaiProbe" type="button">检测本机 Bridge</button>
+                  <span class="muted" id="taiProbeState"></span>
+                  <a class="link" id="linkTaiHealth" href="http://127.0.0.1:8765/health" target="_blank" rel="noopener">/health 自检</a>
+                </div>
+              </div>
+              <div class="ainote" id="taiConnectorBox">
+                <b>豆包本地连接器（MCP，推荐 HTTP 直连）：</b>
+                <a class="btn small gray" id="btnTaiBridgeDownload2" href="/static/tools/TeacherBridge.exe?v=20261222ops2" download="TeacherBridge.exe">下载 TeacherBridge.exe</a>
+                <div style="margin-top:6px;line-height:1.8">
+                  ① 下载并双击运行最新版 TeacherBridge.exe（窗口会显示 MCP 地址 <code>http://127.0.0.1:8765/mcp</code>；若旧窗口还开着，请先关闭再重新下载覆盖）；<br>
+                  ② 把 Token 填到下面「直连 Token」并点「检测本机 Bridge」，再点下方「同步登录态到本地连接器」（只写到当前 Windows 用户目录，不发给豆包或服务器）；<br>
+                  ③ 在豆包客户端「连接器 → 新建自定义连接器」选择 <b>HTTP</b>：名称填 <code>course-service</code>，URL 填 <code>http://127.0.0.1:8765/mcp</code>，Headers 留空，保存即可。<b>无需再下载 CourseMCP.exe。</b>
+                </div>
+                <div class="muted" style="margin-top:4px">
+                  备用（STDIO 方式）：<a class="link" id="btnTaiMcpDownload" href="/static/tools/CourseMCP.exe?v=20261222ops1" download="CourseMCP.exe">下载 CourseMCP.exe</a>，在豆包自定义连接器选 STDIO，命令填 exe 完整路径、参数和环境变量留空。
+                </div>
+                <div class="ai-actions">
+                  <button class="btn small gray" id="btnTaiConnectorSync" type="button">同步登录态到本地连接器</button>
+                  <span class="muted" id="taiConnectorState"></span>
+                </div>
+              </div>
+              <div class="ainote hidden" id="taiDirectNote">
+                <b>当前为浏览器直连本地 Bridge：</b>只需填写下面「直连地址」「直连 Token」，需要时再选/填「模型」（留空则用 Bridge 自动探测的模型；检测后会列出可用模型，切换立即生效并保存到 exe 旁的 TeacherBridge.config.json，下次启动继续生效）。请求由你电脑上的 Bridge 发给本机 AI（CC-Router / Ollama），不经过平台服务器。直连设置填完即自动保存到本机。点「检测本机 Bridge」时浏览器会弹出一个「本地 AI 通道」小窗口，请允许弹窗并保持它打开（可最小化），关闭后 AI 助手无法调用本机模型。
+              </div>
+              <div class="ainote" id="taiServerNote">
+                使用你自己的 OpenAI 兼容 API（如 CC-Router、DeepSeek、通义或本地模型）。地址填到 /v1，
+                模型名和密钥以服务商提供为准；密钥仅服务端保存，不会返回浏览器。
+                课程服务器与 CC-Router 不在同一台电脑时，服务器无法访问 127.0.0.1:23456。
+                密钥、令牌留空表示沿用已保存值。
+              </div>
+              <div class="aigrid">
+                <label class="aienable"><input type="checkbox" id="taiEnabled"> 启用 AI 助手</label>
+                <label class="aienable"><input type="checkbox" id="taiDirect"> 浏览器直连本地 Bridge（不经服务器）</label>
+                <label id="taiProviderWrap">工作模式
+                  <select class="input" id="taiProvider">
+                    <option value="external">外部 AI</option>
+                    <option value="agent">本地 Agent</option>
+                    <option value="hybrid">混合（先本地，失败回退外部）</option>
+                  </select>
+                </label>
+                <label class="taif-external">外部接口地址
+                  <input class="input" id="taiBaseUrl" placeholder="例如 http://127.0.0.1:23456/v1（需服务端允许）">
+                </label>
+                <label class="taif-external">API Key
+                  <input class="input" id="taiKey" type="password" autocomplete="off" placeholder="留空沿用旧值">
+                </label>
+                <label class="taif-external">模型
+                  <input class="input" id="taiModel" placeholder="gpt-4o-mini / deepseek-chat / qwen2.5:7b">
+                </label>
+                <label class="taif-agent">本地 Agent 地址
+                  <input class="input" id="taiAgentUrl" placeholder="http://127.0.0.1:8765">
+                </label>
+                <label class="taif-agent">Agent Token
+                  <input class="input" id="taiAgentToken" type="password" autocomplete="off" placeholder="Bridge 窗口里的 Token">
+                </label>
+                <label class="taif-agent">Agent 名称
+                  <input class="input" id="taiAgentName" placeholder="例如：我的本地备课助手">
+                </label>
+                <label class="taif-direct">直连地址
+                  <input class="input" id="taiDirectUrl" placeholder="http://127.0.0.1:8765">
+                </label>
+                <label class="taif-direct">直连 Token
+                  <span class="pwwrap">
+                    <input class="input" id="taiDirectToken" type="password" autocomplete="off" placeholder="只存本标签页，关闭后需重填">
+                    <button type="button" class="pweye" id="btnTaiDirectTokenEye" aria-label="显示 Token" aria-pressed="false" title="显示 Token"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="pweyeslash" d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+                  </span>
+                </label>
+                <label class="taif-direct">模型（可选）
+                  <input class="input" id="taiDirectModel" list="taiDirectModelList" autocomplete="off" spellcheck="false" placeholder="留空自动探测；检测后可下拉选择，也可手填如 model-llm">
+                  <datalist id="taiDirectModelList"></datalist>
+                </label>
+              </div>
+              <label class="aifull" id="taiSystemPromptWrap">系统提示词
+                <textarea class="input" id="taiSystemPrompt" rows="3"></textarea>
+              </label>
+              <div class="ai-actions" id="taiServerActions">
+                <button class="btn small" id="btnTaiSave" type="button">保存配置</button>
+                <button class="btn small gray" id="btnTaiTest" type="button">测试连接</button>
+                <span class="muted" id="taiConfigState"></span>
+              </div>
+            </div>
+          </div>
+          <div class="decktheme">
+            <label>字体
+              <select class="input" id="deckFont">
+                <option value="system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif">系统默认</option>
+                <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                <option value="SimSun, serif">宋体</option>
+                <option value="KaiTi, serif">楷体</option>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="Georgia, serif">Georgia</option>
+              </select>
+            </label>
+            <label>字号 <input class="input" type="number" id="deckSize" min="12" max="40" value="17"></label>
+            <label>字色 <input type="color" id="deckColor" value="#1f2937"></label>
+            <label>背景 <input type="color" id="deckBg" value="#ffffff"></label>
+            <label>主色 <input type="color" id="deckAccent" value="#0f5132"></label>
+          </div>
+          <div class="deckrow deckbgrow">
+            <label>背景图
+              <input type="file" id="deckBgFile" accept="image/*" style="display:none">
+              <button class="btn small gray" id="btnDeckBgUp" type="button">上传图片</button>
+            </label>
+            <label>铺法
+              <select class="input" id="deckBgFit">
+                <option value="cover">铺满裁切</option>
+                <option value="contain">居中完整</option>
+                <option value="tile">平铺</option>
+              </select>
+            </label>
+            <label>白色遮罩 <input type="range" id="deckBgDim" min="0" max="85" value="0" style="width:90px"><span class="muted" id="deckBgDimVal">0%</span></label>
+            <button class="btn small gray" id="btnDeckBgClear" type="button">清除背景图</button>
+            <span class="muted" id="deckBgName">未设背景图（用纯色）</span>
+          </div>
+          <div class="deckrow deckpagerrow">
+            <label>翻页条
+              <select class="input" id="deckPagerStyle">
+                <option value="bar">通栏（左右按钮）</option>
+                <option value="pill">胶囊（居中）</option>
+              </select>
+            </label>
+            <label>上一页文字
+              <input class="input" id="deckPagerPrev" type="text" maxlength="8" placeholder="上一页">
+            </label>
+            <label>下一页文字
+              <input class="input" id="deckPagerNext" type="text" maxlength="8" placeholder="下一页">
+            </label>
+            <span class="muted">学生端、预览和上课全屏同步</span>
+          </div>
+
+          <div class="pagechips" id="deckPages"></div>
+          <div class="decktools" id="deckTools"></div>
+          <div class="deckblocks" id="deckBlocks"></div>
+          <div class="decklivewrap" id="deckLiveWrap">
+            <div class="decklivehead">
+              <span class="t">当前页效果</span>
+              <span class="muted" id="deckLiveMeta">学生版 · P1</span>
+              <div class="acts">
+                <span class="muted" id="deckLiveHint">点文字改写；点块出缩放手柄；✥ 拖位置/双击复位</span>
+                <button class="btn small gray on" id="btnDeckLiveEdit" type="button" aria-pressed="true">可编辑：开</button>
+                <button class="btn small gray" id="btnDeckLiveToggle" type="button" aria-expanded="true">收起</button>
+              </div>
+            </div>
+            <div class="decklivebody" id="deckLiveBody">
+              <div class="decklivepage" id="deckLivePage"></div>
+            </div>
+          </div>
+          <div class="deckfoot">
+            <span id="deckEditState" class="saved">已保存</span>
+            <span class="undohint">拖动左侧 ⠿ 可排序；Ctrl+Z 撤销；编辑中自动存草稿</span>
+            <span style="margin-left:auto" class="muted" id="deckBlockCount"></span>
+          </div>
+
+          <div class="deckpreviewwrap hidden" id="deckPreviewWrap" role="dialog" aria-modal="true" aria-label="课件预览">
+            <div class="deckpreviewhead">
+              <div class="dph-title">
+                <b id="deckPreviewLabel">学生版预览</b>
+                <span class="deckdraftbadge hidden" id="deckPreviewDraftBadge">AI 草稿 · 未发布</span>
+                <span class="muted" id="deckPreviewHint">题目可点选；这里只是预览，真实提交在学生端</span>
+              </div>
+              <div class="dph-actions">
+                <span class="dcb-group dph-ins hidden" id="deckCanvasIns">
+                  <button class="btn small gray" type="button" data-cb-ins="title">＋标题</button>
+                  <button class="btn small gray" type="button" data-cb-ins="text">＋正文</button>
+                  <button class="btn small gray" type="button" data-cb-ins="image">＋图片</button>
+                  <button class="btn small gray" type="button" data-cb-ins="single">＋单选</button>
+                  <button class="btn small gray" type="button" data-cb-ins="multi">＋多选</button>
+                  <button class="btn small gray" type="button" data-cb-ins="fill">＋填空</button>
+                  <button class="btn small gray" type="button" data-cb-ins="qa">＋问答</button>
+                  <button class="btn small gray" type="button" data-cb-ins="note">＋讲解</button>
+                </span>
+                <button class="btn small gray" id="btnDeckPreviewEdit" title="开启后可点预览里的文字直接修改" aria-pressed="false">预览中编辑</button>
+                <button class="btn small gray" id="btnDeckPreviewAdjust" title="开启后，点预览里的块，在下方调动画和顺序">预览调参</button>
+                <button class="btn small gray" id="btnDeckReplay" title="重新播放本页入场动画">重播动画</button>
+                <button class="btn small gray" id="btnDeckPreviewClose" title="退出预览">关闭预览</button>
+              </div>
+            </div>
+            <div class="deckcanvasbar hidden" id="deckCanvasBar">
+              <span class="dcb-group dcb-style">
+                <label>字号 <input type="number" id="dcbSize" min="10" max="120" step="2"></label>
+                <input type="color" id="dcbColor" title="文字颜色" value="#1f2937">
+                <select id="dcbAlign" title="对齐">
+                  <option value="">对齐</option>
+                  <option value="left">左</option>
+                  <option value="center">居中</option>
+                  <option value="right">右</option>
+                </select>
+                <button class="btn small gray" type="button" id="dcbLayerUp" title="上移一层（盖住后面的块）">层↑</button>
+                <button class="btn small gray" type="button" id="dcbLayerDown" title="下移一层">层↓</button>
+                <button class="btn small gray" type="button" id="dcbProps">内容设置</button>
+                <button class="btn small gray dcb-danger" type="button" id="dcbDel">删除块</button>
+              </span>
+              <span class="dcb-group" style="margin-left:auto">
+                <span class="muted" id="dcbHint">单击选中 · 拖动摆位 · 双击改字 · Delete 删除</span>
+                <button class="btn small" type="button" id="dcbSave">保存课件</button>
+              </span>
+            </div>
+            <div class="deckpreviewadjust hidden" id="deckPreviewAdjust">
+              <div class="dpahead">
+                <div class="dpa-title"><b id="dpaName">未选块</b><span class="muted" id="dpaHint">点上方预览中的任意块开始调参</span></div>
+                <div class="dpa-actions">
+                  <button class="btn small gray" id="dpaEdit" type="button">去编辑器改内容</button>
+                  <button class="dpaclose" id="dpaClose" type="button" aria-label="取消选中">×</button>
+                </div>
+              </div>
+              <div class="dpactl">
+                <label>入场动画 <select class="input" id="dpaAnim"></select></label>
+                <label>延迟 <input class="input" type="number" id="dpaDelay" min="0" max="5000" step="100"> ms</label>
+                <label>时长 <input class="input" type="number" id="dpaDur" min="100" max="3000" step="100"> ms</label>
+                <button class="btn small gray" id="dpaUp" type="button">上移</button>
+                <button class="btn small gray" id="dpaDown" type="button">下移</button>
+                <span class="muted" id="dpaState"></span>
+              </div>
+            </div>
+            <div class="deckpreviewrow">
+              <div class="deckcanvasrail hidden" id="deckCanvasRail"></div>
+              <div class="deckpreview" id="deckPreview"></div>
+              <div class="deckcanvasprops hidden" id="deckCanvasProps">
+                <div class="dcp-head"><b>内容设置</b><button class="dpaclose" id="dcpClose" type="button" aria-label="关闭内容设置">×</button></div>
+                <div class="dcp-body" id="dcpBody"></div>
+              </div>
+            </div>
+          </div>
+          <div class="deckstats hidden" id="deckStats"></div>
+          <div class="exam-ai-tools hidden" id="deckExamAiTools">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+              <b>AI 试卷出题</b><span class="sch-ai-status" id="deckExamAiStatus">检查学校 AI…</span>
+              <span class="muted" style="font-size:12px">使用本校配置，仅小管理员可修改接口与开关</span>
+            </div>
+            <div class="examrow">
+              <label style="flex:1;min-width:220px">命题要求<textarea class="input" id="deckExamAiTopic" maxlength="1000" placeholder="例如：围绕本课知识点生成 5 道基础题，包含单选、多选、填空和问答，难度适中。"></textarea></label>
+              <label style="max-width:110px">题量<input class="input" id="deckExamAiCount" type="number" min="1" max="20" value="5"></label>
+            </div>
+            <div class="examrow">
+              <label class="muted" style="display:flex;gap:10px;flex-wrap:wrap">题型
+                <span><input type="checkbox" class="deck-ai-kind" value="single" checked> 单选</span>
+                <span><input type="checkbox" class="deck-ai-kind" value="multi" checked> 多选</span>
+                <span><input type="checkbox" class="deck-ai-kind" value="fill" checked> 填空</span>
+                <span><input type="checkbox" class="deck-ai-kind" value="qa" checked> 问答</span>
+              </label>
+              <button class="btn small" id="btnDeckExamAiGenerate" type="button">生成试卷草稿</button>
+              <span class="muted" id="deckExamAiMsg" aria-live="polite"></span>
+            </div>
+            <p class="exam-ai-note">生成结果会进入“考试 → 新建考试”的预览区。请逐题核对答案后再保存；AI 不会直接创建考试或修改成绩。</p>
+          </div>
+        </div>
+
+        <div class="pageeditor hidden" id="pageEditor">
+          <div class="field"><label>课件标题</label><input class="input" id="pageTitle"></div>
+          <div class="field"><label>课件内容（HTML）</label>
+            <div class="insbar">
+              <button class="btn small gray" id="btnInsAsset">插入图片 / 附件</button>
+              <span class="muted">从课程资料里挑图插进页面，或把文件加成下载链接</span>
+            </div>
+            <textarea class="textarea" id="pageContent" style="min-height:220px;font-family:ui-monospace,Consolas,monospace"></textarea></div>
+          <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn small" id="btnSavePage">保存</button>
+            <button class="btn small gray" id="btnCancelPage">取消</button>
+            <button class="btn small gray" id="btnPreviewPage">预览</button>
+            <span class="muted" id="pageTip"></span>
+          </div>
+          <div class="pagepreview hidden" id="pagePreview"></div>
+        </div>
+
+        <div id="materialList" class="filelist"></div>
+      </section>
+
+      <!-- ============ 看板 ============ -->
+      <section class="tabpane hidden" data-pane="board" role="tabpanel">
+        <div class="teachbar">
+          <h3 style="margin:0;flex:1">课堂看板</h3>
+          <select class="input" id="boardLesson" style="max-width:220px"></select>
+          <button class="btn small gray" id="btnRoster">班级名单</button>
+          <button class="btn small gray" id="btnBoardCsv">导出 CSV</button>
+          <button class="btn small gray" id="btnBoardReload">刷新</button>
+        </div>
+        <div class="boardwrap" id="boardPanel"><div class="empty">选一节课看完成度与正确率</div></div>
+      </section>
+
+      <!-- ============ 成长曲线 ============ -->
+      <section class="tabpane hidden" data-pane="growth" role="tabpanel">
+        <div class="teachbar">
+          <h3 style="margin:0;flex:1">成长曲线</h3>
+          <span class="muted" id="growthMeta"></span>
+          <button class="btn small gray" id="btnGrowthReload">刷新</button>
+        </div>
+        <div id="growthWrap">
+          <div class="empty">还没有作答数据。学生提交课堂课件后，这里会自动长出曲线。</div>
+        </div>
+        <div id="growthBody" class="hidden">
+          <h4 style="margin:14px 0 6px">班级整体 <span class="muted" id="growthClassNote" style="font-weight:400"></span></h4>
+          <div id="growthClassChart" style="background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:10px;padding:10px"></div>
+          <h4 style="margin:18px 0 6px">个人曲线</h4>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+            <select class="input" id="growthStudent" style="max-width:260px"></select>
+            <span id="growthStuNote" class="muted"></span>
+          </div>
+          <div id="growthStuChart" style="background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:10px;padding:10px"></div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px">
+            <div style="flex:1;min-width:220px">
+              <h4 style="margin:0 0 6px">进步明显</h4>
+              <div id="growthUp" class="filelist"></div>
+            </div>
+            <div style="flex:1;min-width:220px">
+              <h4 style="margin:0 0 6px">需要关注</h4>
+              <div id="growthDown" class="filelist"></div>
+            </div>
+          </div>
+          <h4 style="margin:16px 0 6px">横轴对照</h4>
+          <div id="growthLegend" class="muted" style="font-size:12.5px;line-height:1.9"></div>
+        </div>
+      </section>
+
+      <!-- ============ 考试 ============ -->
+      <section class="tabpane hidden" data-pane="exams" role="tabpanel">
+        <div class="teachbar">
+          <h3 style="margin:0;flex:1">考试</h3>
+          <span class="muted" id="examMeta"></span>
+          <button class="btn small gray" id="btnExamReload">刷新</button>
+          <button class="btn small" id="btnExamNew">新建考试</button>
+        </div>
+        <div id="examCreate" class="hidden examcreate">
+          <div class="examrow">
+            <label>考试名称<input class="input" id="examTitle" placeholder="如：第三课 数织小测"></label>
+            <label>时长(分钟)<input class="input" id="examDuration" type="number" min="1" max="240" value="30" style="max-width:110px"></label>
+          </div>
+          <div class="examrow">
+            <input type="file" id="examPaper" accept=".docx,.txt,.md,.png,.jpg,.jpeg,.webp,.bmp,.gif" class="hidden">
+            <button class="btn small gray" id="btnExamPaper">上传试卷并识别题目</button>
+            <span class="muted" id="examPaperState">支持 Word(.docx)/文本/图片；图片识别需管理员启用 AI</span>
+          </div>
+          <div id="examPreview" class="exampreview"></div>
+          <div class="examrow">
+            <button class="btn small" id="btnExamSave" disabled>保存考试</button>
+            <button class="btn small gray" id="btnExamCancel">取消</button>
+          </div>
+        </div>
+        <div id="examList" class="examlist"></div>
+        <div id="examSubs" class="hidden examsubs">
+          <div class="teachbar"><h4 style="margin:0;flex:1" id="examSubsTitle">成绩</h4><button class="btn small hidden" id="btnExamAi" type="button">AI 分析</button><button class="btn small gray" id="btnExamSubsClose">收起</button></div>
+          <div id="examSubsBody"></div>
+        </div>
+      </section>
+
+      <!-- ============ 讨论 ============ -->
+      <section class="tabpane hidden" data-pane="discussion" role="tabpanel">
+        <div class="teachbar">
+          <h3 style="margin:0;flex:1">讨论区</h3>
+          <span class="muted" id="discState"></span>
+          <button class="btn small gray" id="btnDiscReload">刷新</button>
+          <button class="btn small" id="btnDiscToggle">开放讨论区</button>
+        </div>
+        <div class="discfilters">
+          <input class="input" id="discSearch" placeholder="搜学号 / 姓名 / 内容…" autocomplete="off">
+          <button type="button" class="discfilter on" data-df="">全部 <i id="dfAll">0</i></button>
+          <button type="button" class="discfilter" data-df="unreplied">未回复 <i id="dfUnreplied">0</i></button>
+          <button type="button" class="discfilter" data-df="ask">错题提问 <i id="dfAsk">0</i></button>
+        </div>
+        <div class="discwrap" id="discList"><div class="empty">还没有发言</div></div>
+        <div id="discReplyHint" class="hidden"></div>
+        <div class="discreply">
+          <textarea class="textarea" id="discReply" placeholder="以老师身份回复……（讨论区关闭时也能发，学生下次打开能看到）"></textarea>
+          <button class="btn small" id="btnDiscReply">回复</button>
+        </div>
+      </section>
+
+      <!-- ============ 设置 ============ -->
+      <section class="tabpane hidden" data-pane="settings" role="tabpanel">
+        <h3>课程信息</h3>
+        <div class="field"><label>科目</label><input class="input" id="cSubject" list="subjectOptions" placeholder="数学 / 物理 / 信息技术…"></div>
+        <div class="field"><label>课程标题</label><input class="input" id="cTitle"></div>
+        <div class="field"><label>副标题</label><input class="input" id="cSubtitle"></div>
+        <div class="field"><label>简介</label><textarea class="textarea" id="cDesc"></textarea></div>
+        <div class="field"><label>互动课堂地址</label><input class="input" id="cUrl"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="btnSaveCourse">保存课程信息</button>
+          <button class="btn small danger" id="btnDeleteCourse">删除课程</button>
+        </div>
+        <h3 style="margin-top:22px">转让课程</h3>
+        <p class="muted" style="margin:0 0 8px">转让给其他已审批教师；需管理员审批通过后课程归属才变更。</p>
+        <div class="field"><label>接收教师</label><select class="input" id="tfTo"></select></div>
+        <div class="field"><label>转让说明（可选）</label><input class="input" id="tfNote" maxlength="200" placeholder="例如：下学期由该老师接手"></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn small" id="btnTransfer">提交转让申请</button>
+          <span class="muted" id="tfMsg"></span>
+        </div>
+        <h4 style="margin:14px 0 6px">我的转让申请</h4>
+        <div id="tfMine"></div>
+      </section>
+      </div><!-- /panescol -->
+      </div><!-- /coursebody -->
+    </div>
+
+    <div class="panel hidden" id="newCoursePanel">
+      <div style="display:flex;align-items:center;gap:10px">
+        <h3 style="margin:0;flex:1">新建课程</h3>
+        <button class="btn small gray" id="btnToggleNew">收起</button>
+      </div>
+      <div id="newCourseBody">
+        <div class="grid2">
+          <div class="field"><label>科目</label><input class="input" id="newSubject" list="subjectOptions" placeholder="数学 / 物理 / 信息技术…"></div>
+          <div class="field"><label>课程标题</label><input class="input" id="newTitle" placeholder="第 N 课 · 课程名"></div>
+        </div>
+        <div class="field"><label>副标题</label><input class="input" id="newSubtitle"></div>
+        <div class="field"><label>简介</label><textarea class="textarea" id="newDesc"></textarea></div>
+        <div class="field"><label>互动课堂地址（可留空）</label><input class="input" id="newUrl" placeholder="http://教师机:8000/student"></div>
+        <button class="btn" id="btnCreate">新建课程</button>
+      </div>
+    </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<datalist id="subjectOptions">
+  <option value="数学"></option>
+  <option value="物理"></option>
+  <option value="化学"></option>
+  <option value="生物"></option>
+  <option value="科学"></option>
+  <option value="信息技术"></option>
+  <option value="语文"></option>
+  <option value="英语"></option>
+  <option value="历史"></option>
+  <option value="地理"></option>
+  <option value="道德与法治"></option>
+  <option value="体育"></option>
+  <option value="音乐"></option>
+  <option value="美术"></option>
+  <option value="综合实践"></option>
+</datalist>
+
+<div class="modal" id="htmlSourceModal">
+  <div class="box" style="width:min(1200px,96vw);height:92vh;max-height:92vh">
+    <div class="head">
+      <span class="t" id="htmlSourceTitle">编辑 HTML 课件</span>
+      <button class="btn small gray" id="htmlSourceClose">关闭</button>
+    </div>
+    <div class="body" style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;overflow:hidden;background:#fff">
+      <div id="htmlSourceMeta" class="muted" style="font-size:12.5px;line-height:1.5;flex:0 0 auto"></div>
+      <textarea id="htmlSourceText" spellcheck="false" autocomplete="off" wrap="off" style="flex:1 1 auto;min-height:0;width:100%;resize:none;padding:12px;border:1px solid #cfdcd4;border-radius:10px;font-family:ui-monospace,SFMono-Regular,Consolas,'Courier New',monospace;font-size:12.5px;line-height:1.55;white-space:pre;overflow:auto;tab-size:2;background:#fbfdfb;color:#173226"></textarea>
+      <div style="display:flex;align-items:center;gap:10px;flex:0 0 auto">
+        <span id="htmlSourceStatus" class="muted" style="flex:1;font-size:12px"></span>
+        <button class="btn small gray" id="htmlSourceCancel">取消</button>
+        <button class="btn small" id="htmlSourceSave">保存并更新</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="head">
+      <span class="t" id="modalTitle"></span>
+      <button class="btn small gray" id="modalDownload">下载</button>
+      <button class="btn small gray" id="modalClose">关闭</button>
+    </div>
+    <div class="body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="assetModal">
+  <div class="box">
+    <div class="head">
+      <span class="t" id="assetTitle">插入图片 / 附件</span>
+      <button class="btn small gray" id="assetUpload">上传新文件</button>
+      <button class="btn small gray" id="assetClose">关闭</button>
+    </div>
+    <div class="body">
+      <p class="muted" id="assetTip">只列学生能看的资料。点图片＝插进页面，点其它文件＝生成下载链接。</p>
+      <div class="assetgrid" id="assetList"></div>
+      <input type="file" id="assetFile" multiple class="hidden">
+      <div class="muted" id="assetProg"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="regModal">
+  <div class="box narrow">
+    <div class="head">
+      <span class="t">教师注册</span>
+      <button class="btn small gray" id="regClose">关闭</button>
+    </div>
+    <div class="pad">
+      <div class="field"><label>工号（字母/数字/-/_）</label><input class="input" id="regId" placeholder="例如 t2026001"></div>
+      <div class="field"><label>姓名</label><input class="input" id="regName"></div>
+      <div class="field"><label>学校</label><input class="input" id="regSchool"></div>
+      <div class="field"><label>口令（至少 6 位）</label><input class="input" id="regPwd" type="password"></div>
+      <button class="btn" id="btnRegister" style="width:100%">注册并登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="floatbar" id="floatBar" aria-label="上课控制">
+  <span class="fbname" id="fbName">—</span>
+  <button type="button" id="fbPrev" aria-label="上一个课件">◀</button>
+  <button type="button" id="fbNext" aria-label="下一个课件">▶</button>
+  <button type="button" id="fbEnd" class="danger">下课</button>
+</div>
+
+<div class="modal" id="profileModal">
+  <div class="box profilebox">
+    <div class="head">
+      <span class="t">个人中心</span>
+      <button class="btn small" id="btnBindEmail">绑定邮箱</button>
+      <button class="btn small gray" id="profileClose">关闭</button>
+    </div>
+    <div class="pad profilepad" id="profileBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="pwdModal">
+  <div class="box pwdbox">
+    <div class="head">
+      <span class="t">修改密码</span>
+      <button class="btn small gray" id="pwdClose" type="button">关闭</button>
+    </div>
+    <form class="pad" id="pwdForm">
+      <div class="field">
+        <label for="pwdOld">原密码</label>
+        <input class="input" id="pwdOld" type="password" maxlength="64" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="pwdNew">新密码</label>
+        <input class="input" id="pwdNew" type="password" maxlength="64" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="pwdConfirm">确认新密码</label>
+        <input class="input" id="pwdConfirm" type="password" maxlength="64" autocomplete="new-password">
+      </div>
+      <p class="muted pwdhint">新密码 6~64 位，修改成功后需要重新登录。</p>
+      <p class="pwdmsg" id="pwdMsg" role="alert"></p>
+      <div class="dlg-actions">
+        <button class="btn gray" id="pwdCancel" type="button">取消</button>
+        <button class="btn" id="pwdSave" type="submit">确认修改</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="emailModal">
+  <div class="box pwdbox">
+    <div class="head"><span class="t">绑定邮箱</span><button class="btn small gray" id="emailClose" type="button">关闭</button></div>
+    <div class="pad">
+      <p class="muted" id="emailCur">绑定后可用邮箱验证码重置密码。</p>
+      <div class="field"><label for="emEmail">邮箱</label><input class="input" id="emEmail" type="email" placeholder="you@example.com"></div>
+      <p><button class="btn small" id="emSend" type="button">发送验证码</button></p>
+      <div class="field"><label for="emCode">验证码</label><input class="input" id="emCode" maxlength="6" placeholder="6 位数字"></div>
+      <p class="pwdmsg" id="emMsg" role="alert"></p>
+      <div class="dlg-actions"><button class="btn gray" id="emCancel" type="button">取消</button><button class="btn" id="emSave" type="button">确认绑定</button></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    var g = function (id) { return document.getElementById(id); };
+    var modal = g('emailModal');
+    if (!modal || !g('btnBindEmail')) return;
+    function msg(t, ok) { var el = g('emMsg'); el.textContent = t; el.style.color = ok ? '#1a7f37' : '#b42318'; }
+    g('btnBindEmail').addEventListener('click', function () {
+      modal.classList.add('show'); msg('');
+      if (window.CS && CS.get) {
+        CS.get('/api/auth/me').then(function (me) {
+          g('emailCur').textContent = me && me.email ? ('当前绑定：' + me.email + (me.email_verified ? '（已验证）' : '（未验证）')) : '当前未绑定邮箱。';
+          if (me && me.email) g('emEmail').value = me.email;
+        }).catch(function () {});
+      }
+    });
+    function close() { CS.closeModal(modal); }
+    g('emailClose').addEventListener('click', close);
+    g('emCancel').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    g('emSend').addEventListener('click', function () {
+      CS.post('/api/auth/email/bind-request', { email: g('emEmail').value })
+        .then(function () { msg('验证码已发送，10 分钟内有效', true); })
+        .catch(function (e) { msg(e.message || '发送失败'); });
+    });
+    g('emSave').addEventListener('click', function () {
+      CS.post('/api/auth/email/bind-confirm', { email: g('emEmail').value, code: g('emCode').value })
+        .then(function () { msg('绑定成功', true); setTimeout(close, 1000); })
+        .catch(function (e) { msg(e.message || '绑定失败'); });
+    });
+  })();
+</script>
+
+<div class="modal" id="themeModal">
+  <div class="box themebox">
+    <div class="head">
+      <span class="t">个性化设计</span>
+      <button class="btn small gray" id="themeClose">关闭</button>
+    </div>
+    <div class="pad themepad">
+      <div class="theme-workspace">
+        <section class="theme-section">
+          <div class="theme-section-title"><b>界面预览</b><span class="muted">设置会即时反映在这里</span></div>
+          <div class="theme-preview-card" id="themePreview">
+            <div class="theme-preview-bar"><span class="theme-preview-dot"></span><span id="themePreviewRole">教师工作台</span></div>
+            <div class="theme-preview-body">
+              <div class="theme-preview-side"><i></i><i></i><i></i></div>
+              <div class="theme-preview-content">
+                <div class="theme-preview-title">人工智能课程</div>
+                <div class="theme-preview-text"></div><div class="theme-preview-text short"></div>
+                <div class="theme-preview-actions">
+                  <button class="btn theme-preview-btn" type="button">开始上课</button>
+                  <button class="btn gray theme-preview-btn" type="button">课程设置</button>
+                </div>
+              </div>
+            </div>
+            <div class="themepreviewmsg" id="themePreviewMsg">默认界面 · 可上传背景图片</div>
+          </div>
+
+          <div class="theme-section">
+            <div class="theme-section-title"><b>背景图片</b><span class="muted" id="themeFileName">未选择图片</span></div>
+            <div class="themeuploadrow">
+              <input type="file" id="themeFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+              <button class="btn" id="themePick" type="button">上传背景</button>
+              <button class="btn gray" id="themeRemoveBackground" type="button">清除背景</button>
+            </div>
+            <div class="themegrid">
+              <label>铺法
+                <select id="themeFit" class="input"><option value="cover">铺满裁切</option><option value="contain">完整显示</option></select>
+              </label>
+              <label>白色遮罩
+                <span class="themerange"><input type="range" id="themeDim" min="0" max="80" step="1" value="18"><b id="themeDimVal">18%</b></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="theme-section">
+            <div class="theme-section-title"><b>RGB 颜色搭配</b><span class="muted">拖动 R / G / B 滑块，自由调整颜色</span></div>
+            <div class="theme-presets" id="themePresets"></div>
+            <div class="theme-colors">
+              <div class="theme-rgb-group" data-color-key="accent_color">
+                <div class="theme-rgb-heading"><span>主题强调色</span><output class="theme-rgb-value">rgb(47, 107, 79)</output></div>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-r">R</span><input type="range" data-rgb-channel="r" min="0" max="255" step="1" value="47"><output>47</output></label>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-g">G</span><input type="range" data-rgb-channel="g" min="0" max="255" step="1" value="107"><output>107</output></label>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-b">B</span><input type="range" data-rgb-channel="b" min="0" max="255" step="1" value="79"><output>79</output></label>
+                <div class="theme-rgb-swatch" aria-hidden="true"></div>
+              </div>
+              <div class="theme-rgb-group" data-color-key="button_color">
+                <div class="theme-rgb-heading"><span>按键颜色</span><output class="theme-rgb-value">rgb(47, 107, 79)</output></div>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-r">R</span><input type="range" data-rgb-channel="r" min="0" max="255" step="1" value="47"><output>47</output></label>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-g">G</span><input type="range" data-rgb-channel="g" min="0" max="255" step="1" value="107"><output>107</output></label>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-b">B</span><input type="range" data-rgb-channel="b" min="0" max="255" step="1" value="79"><output>79</output></label>
+                <div class="theme-rgb-swatch" aria-hidden="true"></div>
+              </div>
+              <div class="theme-rgb-group" data-color-key="button_text_color">
+                <div class="theme-rgb-heading"><span>按键文字</span><output class="theme-rgb-value">rgb(255, 255, 255)</output></div>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-r">R</span><input type="range" data-rgb-channel="r" min="0" max="255" step="1" value="255"><output>255</output></label>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-g">G</span><input type="range" data-rgb-channel="g" min="0" max="255" step="1" value="255"><output>255</output></label>
+                <label class="theme-rgb-row"><span class="theme-rgb-channel theme-b">B</span><input type="range" data-rgb-channel="b" min="0" max="255" step="1" value="255"><output>255</output></label>
+                <div class="theme-rgb-swatch" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="theme-section">
+            <div class="theme-section-title"><b>自定义按键图片</b><span class="muted">作为按钮图标显示，不改变按钮文字</span></div>
+            <div class="themeuploadrow">
+              <input type="file" id="themeKeyFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp">
+              <button class="btn" id="themeKeyPick" type="button">上传按键图片</button>
+              <button class="btn gray" id="themeKeyRemove" type="button">清除按键图片</button>
+            </div>
+            <div class="themegrid">
+              <label>按键图片预览<div class="theme-key-preview" id="themeKeyPreview"><span>默认按键</span></div></label>
+              <label>图片高度
+                <span class="themerange"><input type="range" id="themeKeyScale" min="8" max="80" step="1" value="24"><b id="themeKeyScaleVal">24%</b></span>
+              </label>
+            </div>
+          </div>
+          <div class="theme-section">
+            <div class="theme-section-title"><b>界面显示</b><span class="muted">调整工作台文字、卡片圆角和侧边栏宽度</span></div>
+            <div class="themegrid theme-ui-grid">
+              <label>正文字号
+                <span class="themerange"><input type="range" id="themeFontScale" min="80" max="140" step="1" value="100"><b id="themeFontScaleVal">100%</b></span>
+              </label>
+              <label>卡片圆角
+                <span class="themerange"><input type="range" id="themeCardRadius" min="0" max="28" step="1" value="12"><b id="themeCardRadiusVal">12px</b></span>
+              </label>
+              <label>侧边栏宽度
+                <span class="themerange"><input type="range" id="themeSidebarWidth" min="240" max="360" step="1" value="296"><b id="themeSidebarWidthVal">296px</b></span>
+              </label>
+            </div>
+            <p class="muted themehint">字号范围 80~140%，圆角范围 0~28px，侧边栏范围 240~360px。窄屏自动改为上下布局，课堂投屏画布不受影响。</p>
+          </div>
+          <p class="muted themehint">背景支持 png / jpg / jpeg / webp / gif / bmp，最大 12MB；按键图片最大 2MB。透明 PNG 效果最佳。所有设置仅保存在你的当前账号下（教师端和管理员端均可使用）。</p>
+          <div class="themedlg-actions">
+            <button class="btn gray" id="themeReset" type="button">恢复默认</button>
+            <span class="spacer"></span>
+            <button class="btn" id="themeApply" type="button">保存并应用</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="rosterModal">
+  <div class="box narrow">
+    <div class="head">
+      <span class="t">课程学生名单</span>
+      <button class="btn small gray" id="rosterClose">关闭</button>
+    </div>
+    <div class="pad">
+      <div id="rosterClassSummary" class="muted" style="margin-top:0"></div>
+      <p class="muted">关联班级的当前成员由系统自动汇总，不需要在这里粘贴。下方仅编辑跨班选修、重修、旁听等例外学生；每行 <code>学号,姓名</code>，保存会替换例外名单。</p>
+      <textarea class="textarea" id="rosterText" style="min-height:230px;font-family:ui-monospace,Consolas,monospace" placeholder="20261001,张三&#10;20261002,李四"></textarea>
+      <div class="dlg-actions" style="margin-top:12px">
+        <span class="muted" id="rosterCount" style="margin-right:auto"></span>
+        <button class="btn gray" id="rosterCancel">取消</button>
+        <button class="btn" id="rosterSave">保存例外名单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="livestage hidden" id="liveStage" aria-label="上课全屏课件">
+  <div class="stagebar">
+    <span class="stagebadge">正在上课</span>
+    <select class="stagepick" id="stagePick" aria-label="选择课件标题"></select>
+    <select class="stagepick" id="stageVersion" aria-label="投影课件版本">
+      <option value="student">学生版（不含答案）</option>
+      <option value="teacher">教师版（含答案与讲解）</option>
+    </select>
+    <span class="stagemeta" id="stageMeta"></span>
+    <span class="stagehint">导航栏自动填充当前课件标题，可直接下拉切换</span>
+    <button class="btn small gray hidden" id="stageChoiceStats" type="button" title="统计当前页选择题作答">本页统计</button>
+  </div>
+  <div class="stagebody" id="stageBody"></div>
+  <div class="stagepager" id="stagePager" aria-label="课件翻页">
+    <button id="stagePagePrev" type="button" title="上一页" aria-label="上一页">上一页</button>
+    <span id="stagePageInd">1 / 1</span>
+    <button id="stagePageNext" type="button" title="下一页" aria-label="下一页">下一页</button>
+  </div>
+  <button class="stagex" id="stageExit" type="button" title="退出全屏" aria-label="退出全屏">×</button>
+</div>
+
+<div class="modal" id="stageStatsModal" style="z-index:141" aria-label="本页选择题统计">
+  <div class="box" style="width:min(780px,100%)">
+    <div class="head">
+      <span class="t" id="stageStatsTitle">本页选择题统计</span>
+      <button class="btn small gray" id="stageStatsRefresh" type="button">刷新</button>
+      <button class="btn small gray" id="stageStatsClose" type="button">关闭</button>
+    </div>
+    <div class="body">
+      <div class="pad" id="stageStatsBody" style="width:100%;background:#fff;overflow:auto"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="deckDraftHistoryModal" aria-label="AI 草稿版本历史">
+  <div class="box" style="width:min(860px,100%)">
+    <div class="head">
+      <div class="t">AI 草稿版本历史</div>
+      <button class="btn small gray" id="btnDeckDraftHistoryClose" type="button">关闭</button>
+    </div>
+    <div class="body">
+      <div class="pad" id="deckDraftHistoryBody" style="width:100%"></div>
+    </div>
+  </div>
+</div>
+<div class="editorsavedock hidden" id="editorSaveDock" aria-live="polite">
+  <span class="edsstate" id="editorSaveState">有未保存改动</span>
+  <button class="btn small" id="btnEditorSave" type="button" title="保存（Ctrl+S）">保存课件</button>
+</div>
+
+<script src="/site.js?v=20261221spring1"></script>
+<script src="/static/about.js?v=20261222about3"></script>
+<script src="/static/teacher.js?v=20261223livestage1"></script>
+
+</body>
+</html>
+

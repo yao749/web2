@@ -1,0 +1,290 @@
+{
+  "schema_version": 57,
+  "migrations": [
+    {
+      "version": 1,
+      "filename": "0001_course_schema.sql",
+      "checksum": "f758be3aebf24066f4a4c7f3412fa4136a766311e3cbbe2f5f0d00fb14fc213f"
+    },
+    {
+      "version": 2,
+      "filename": "0002_teaching_schema.sql",
+      "checksum": "3f013ceedaec04d73a25bc3dbc374617e4fbb6ac70429a5894a257e7f2e580ea"
+    },
+    {
+      "version": 3,
+      "filename": "0003_teacher_approval.sql",
+      "checksum": "48161f668d56d38460f0b74fa92b570eac3694c79bfb59a209b4cdabcfc6709f"
+    },
+    {
+      "version": 4,
+      "filename": "0004_html_classroom.sql",
+      "checksum": "c30f96b5867b9644e2f67dd053882e754adff880eb9d6f92dfbaa842e6c01318"
+    },
+    {
+      "version": 5,
+      "filename": "0005_deck_answer.sql",
+      "checksum": "ed7dabbc70fffa6ca6e671c7b9f096415a011bca6307a772d71b50c7f8b907bf"
+    },
+    {
+      "version": 6,
+      "filename": "0006_lesson_board_discussion.sql",
+      "checksum": "97baf1f9acbe8043dfd5579f29a4abadf59b3f870b808c4b371024fdb1cb4e5e"
+    },
+    {
+      "version": 7,
+      "filename": "0007_discussion_question.sql",
+      "checksum": "1aabdb0bdb339d542d28802649298f95007b87c0c7830f0904171d94743b8284"
+    },
+    {
+      "version": 8,
+      "filename": "0008_discussion_like.sql",
+      "checksum": "dc4e321a4e7f3dfe85e1095a9211e07d8dc68b2d6fa71367fdad460288dcf7ab"
+    },
+    {
+      "version": 9,
+      "filename": "0009_discussion_teacher.sql",
+      "checksum": "ac50285930e7d30066adf9f599d6bcb84a5523ca14089d435e6ae0a056fe7972"
+    },
+    {
+      "version": 10,
+      "filename": "0010_course_subject.sql",
+      "checksum": "fa5d6a17dc7bef8c24c179f1f964747d5dc4702931b6ebfa1887e0b35a550263"
+    },
+    {
+      "version": 11,
+      "filename": "0011_file_category.sql",
+      "checksum": "5cca6aee294758f93858f2e16aa02ce95ce6ee7b15c7c9297d4f0f52fb13f5f3"
+    },
+    {
+      "version": 12,
+      "filename": "0012_roster_reply_and_echo.sql",
+      "checksum": "8b22903ce74569d685e0034a0ae8731133f9995b1ec9df0c66fea1e04f70b6a5"
+    },
+    {
+      "version": 13,
+      "filename": "0013_student_roster.sql",
+      "checksum": "4a42b70e44121e84c6faba14a456fe6f79c3dc7ce019e3ec514061ccd56c9f0a"
+    },
+    {
+      "version": 13,
+      "filename": "0013_session_heartbeat.sql",
+      "checksum": "b33f7e510122b6b06ad67a133c53f3915d4192c8cc69ee4dac142e0f93473d68"
+    },
+    {
+      "version": 14,
+      "filename": "0014_ai_config.sql",
+      "checksum": "3c9379cc6c41e9f65b0f0a1e2ffd2926c4754d68972ab0431d89cf3249501433"
+    },
+    {
+      "version": 15,
+      "filename": "0015_exam.sql",
+      "checksum": "e43858ec1898303eff487cc716d930545bfc3af6a1f0ba5f824d266f9b80b426"
+    },
+    {
+      "version": 16,
+      "filename": "0016_class_lifecycle.sql",
+      "checksum": "b0b542ae385e6cd36453a09001505bdb60e84dda031fbd977f8ee374cd34a974"
+    },
+    {
+      "version": 17,
+      "filename": "0017_course_transfer.sql",
+      "checksum": "6512deace9117fcd6a3898c159890ea6e97ac4540a52fef2dcdc59d9359b18ad"
+    },
+    {
+      "version": 18,
+      "filename": "0018_teacher_schedule.sql",
+      "checksum": "fa3fed65df59ca58ab8e82a7b6cf6ace70b31d6f4a39b591083e52d4aa45c7ee"
+    },
+    {
+      "version": 19,
+      "filename": "0019_teacher_certificate.sql",
+      "checksum": "818bdd6818abe6034ec65fb969ff2efb5e4f8e121d50156ba1d3f6d30770a0d2"
+    },
+    {
+      "version": 20,
+      "filename": "0020_teacher_suggestion.sql",
+      "checksum": "2f9dcad708172283ad3604b94c8ff7c020ac03813ef0cca2d559a8bb93cad8a9"
+    },
+    {
+      "version": 21,
+      "filename": "0021_course_class.sql",
+      "checksum": "a650f77f4eb5bd4c1f784325f7716b9fdc2f3c4129b60ba19f5a8618b70b1404"
+    },
+    {
+      "version": 22,
+      "filename": "0022_teacher_theme.sql",
+      "checksum": "536fedf50d7460343caeb80a78e4b9bf39f0c09b78427e090c978b24283e9ca3"
+    },
+    {
+      "version": 23,
+      "filename": "0023_teacher_ai_config.sql",
+      "checksum": "6fd9b561c1d047d94af27c1d9591867385fa0a9fcb4f9cf20576e7f17cf6c66d"
+    },
+    {
+      "version": 24,
+      "filename": "0024_user_single_session.sql",
+      "checksum": "4e86c94d15e1aaa62be260d599e7531bdc376ce1067ebc467263d6ddbd9edecd"
+    },
+    {
+      "version": 25,
+      "filename": "0025_drop_redundant_deck_index.sql",
+      "checksum": "01aeeefccd5d346e05c6dc1011e686d6ac7872d6928eed46eb35c64415ca86f2"
+    },
+    {
+      "version": 26,
+      "filename": "0026_network_control.sql",
+      "checksum": "10667093897e919d3119c9a14cc969426402ee0d837b216be110bdd2a561c73d"
+    },
+    {
+      "version": 27,
+      "filename": "0027_network_control_hardening.sql",
+      "checksum": "8f1eb4e87c1b83f91e762af00568af823e128335ad132098a8769613558239ce"
+    },
+    {
+      "version": 28,
+      "filename": "0028_email_reset.sql",
+      "checksum": "e14155a90410295db353b06cd00fac6dc6dc4cc4dc7bb7a11b4644920ef1292a"
+    },
+    {
+      "version": 29,
+      "filename": "0029_email_code_tries.sql",
+      "checksum": "0e32884dd08c632a9daa7466d9b4a2663ceb099a15a7d9759b6d7276c70f12f7"
+    },
+    {
+      "version": 30,
+      "filename": "0030_oj_identity_mapping.sql",
+      "checksum": "a8725b06558987ae02f21e917cd5477ea4a01274c30e9c62c1c5ea5446fdb07f"
+    },
+    {
+      "version": 31,
+      "filename": "0031_oj_roster_sync.sql",
+      "checksum": "b49b978e5b8aef866b8bd79252903556b61cdc476cf1d1ddc3d09ae28eef727d"
+    },
+    {
+      "version": 32,
+      "filename": "0032_teacher_platform_capabilities.sql",
+      "checksum": "ec7ea9f8d39797413a5997d89131f3950ff42edccb200d33de3065a57a19bf49"
+    },
+    {
+      "version": 33,
+      "filename": "0033_user_session.sql",
+      "checksum": "fe4c77d4b0f2a7b007cc7d518e4979f65aff8551d4e63cd11cbf65443069f5db"
+    },
+    {
+      "version": 34,
+      "filename": "0034_programming_problems.sql",
+      "checksum": "6177355e9acf219dd56ebf5f348c90e9bbe991db38540a426fa83422fabe1bfb"
+    },
+    {
+      "version": 35,
+      "filename": "0035_exam_submission_draft.sql",
+      "checksum": "d8a2ff874a842208b66eaf1820ac7d4e254c4e145286f0639788f236ad614e4d"
+    },
+    {
+      "version": 37,
+      "filename": "0037_school_membership.sql",
+      "checksum": "0d5a207303464fecf0f514cf7aee8f7321af5992044f6ca3635caa7d7d599733"
+    },
+    {
+      "version": 38,
+      "filename": "0038_school_ai_config.sql",
+      "checksum": "1f758f2c117eb5027045b201d278c145d474c6555d26d5f6d8cb2ae6bbdd34f9"
+    },
+    {
+      "version": 39,
+      "filename": "0039_school_admin_applications.sql",
+      "checksum": "c9b639cb76b98034399fbbb73387df4ef53e836f2ec17c24d192fae618e2dfb7"
+    },
+    {
+      "version": 40,
+      "filename": "0040_teacher_subject_applications.sql",
+      "checksum": "c04c2892c4f5c61962e839949493cb47ef4f868b07e1d6e8a2f2ca61ee77c88f"
+    },
+    {
+      "version": 41,
+      "filename": "0041_school_scoped_imports.sql",
+      "checksum": "c81a5739d52478969f83ad7894f7d3dc262e4f03c0ffabc0ea48b65f25eab3a6"
+    },
+    {
+      "version": 42,
+      "filename": "0042_school_suggestions.sql",
+      "checksum": "277d388a78949a543d395d4b3b50c789d2668e1783f396de828de504b415ed26"
+    },
+    {
+      "version": 43,
+      "filename": "0043_intern_accounts_and_closure.sql",
+      "checksum": "39f6275c81912ba3e9b0d0ca656039934c931166196da8b922e0e7b1505d4ad4"
+    },
+    {
+      "version": 44,
+      "filename": "0044_intern_account_requests.sql",
+      "checksum": "2080c5a1ab5a8daad15a4b3848c737567e5503a48a48568cf4f90aa5c8ae5974"
+    },
+    {
+      "version": 45,
+      "filename": "0045_school_admin_capabilities.sql",
+      "checksum": "2dc46d5f6f64bde3250b08bea93e20677843dd15238cb7c5833ba8d1e1a8d869"
+    },
+    {
+      "version": 46,
+      "filename": "0046_multi_class_membership.sql",
+      "checksum": "84587ea475bfcd14f7c16e2b96b47e5313ec6e694df70b55bf81dcff73bc023b"
+    },
+    {
+      "version": 47,
+      "filename": "0047_suggestion_recipient_unread.sql",
+      "checksum": "2008cfe73f52ca45f6d642c2bbc0278a0ac3353d1cb0c036e4c19d6d37551e8f"
+    },
+    {
+      "version": 48,
+      "filename": "0048_session_material_follow.sql",
+      "checksum": "2057aab230ba43fd9095ef27985762bcba48942ab242edd1a4acbd21a1ed1930"
+    },
+    {
+      "version": 49,
+      "filename": "0049_gomoku_account_pairing.sql",
+      "checksum": "4d53fd0f263ad9fc238ee658e30e4b874af8f58099df59e5d5bd84c813b7ccfa"
+    },
+    {
+      "version": 50,
+      "filename": "0050_live_session_class.sql",
+      "checksum": "8f9a3cd36ad13acfde9598f4a5305d353149553700024172ad42e2c78b9f4173"
+    },
+    {
+      "version": 51,
+      "filename": "0051_student_cohort_retention.sql",
+      "checksum": "4285efa16fedaf143b9321d392d7fa23a2c21a2e66ebfc84f954a61e5dfdce94"
+    },
+    {
+      "version": 52,
+      "filename": "0052_teacher_personalization.sql",
+      "checksum": "d5dcead0bda1b07730451ec22a7cb185c62065d93dcdc2372a806fdc1eaf431c"
+    },
+    {
+      "version": 53,
+      "filename": "0053_teacher_ui_adjustments.sql",
+      "checksum": "96d7a2950bc375607e70c3b0dfaf93b48b23f94eb0b61b761c4da5fdb023ff9b"
+    },
+    {
+      "version": 54,
+      "filename": "0054_grades_wrong_book.sql",
+      "checksum": "718c3e0e8319f75ad38c253dff3634f1249e1588305800428a41764932841d29"
+    },
+    {
+      "version": 55,
+      "filename": "0055_school_ai_fallback.sql",
+      "checksum": "4e1d313e5f9b74418e1d1f722ec6d65b85f4d122860236bc5c3b2c442c252af1"
+    },
+    {
+      "version": 56,
+      "filename": "0056_login_ip_whitelist.sql",
+      "checksum": "ccea8c92fca666605e51909940f7e7ff0128be63206aa000c0b5702dfc2e34cb"
+    },
+    {
+      "version": 57,
+      "filename": "0057_live_stage_fullscreen.sql",
+      "checksum": "3e7a9a84457b1f02071145d9bf31a5b45c0e22db9c14a3bc7fca4cc4e130ccdb"
+    }
+  ]
+}

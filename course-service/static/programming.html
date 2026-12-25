@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=20261222favicon2">
+<title>编程题库 · 教师端</title>
+<script>
+// 教师编程题库要求登录；没有教师 token 时直接回登录页。
+(function () {
+  if (!localStorage.getItem('cs_token')) {
+    location.replace('/login?next=%2Fprogramming&reason=teacher_login_required');
+  }
+})();
+</script>
+<link rel="stylesheet" href="/site.css?v=20261222eye1">
+<style>
+  body.pgm-page { background: #f4f7f5; }
+  .pgm-wrap { max-width: 1280px; margin: 0 auto; padding: 18px clamp(12px, 3vw, 28px) 40px; }
+  .pgm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .pgm-head h1 { margin: 0 0 4px; font-size: 22px; color: #234534; }
+  .pgm-head p { margin: 0; color: #6f7f76; font-size: 13px; }
+  .pgm-layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pgm-list { padding: 14px; border: 1px solid #dce8df; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgba(23,53,42,.05); }
+  .pgm-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .pgm-list-head b { font-size: 14px; color: #2c5340; }
+  .pgm-items { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+  .pgm-item { display: block; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #3b4c43; text-align: left; font: inherit; cursor: pointer; }
+  .pgm-item:hover { border-color: #dce9df; background: #f7faf8; }
+  .pgm-item.on { border-color: #c5ddcd; background: #eaf4ed; }
+  .pgm-item b { display: block; font-size: 13.5px; color: #244c37; overflow-wrap: anywhere; }
+  .pgm-item span { color: #83918a; font-size: 11.5px; }
+  .pgm-editor { display: grid; gap: 14px; }
+  .pgm-card { padding: 16px 18px; border: 1px solid #dce8df; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgba(23,53,42,.05); }
+  .pgm-card h2 { margin: 0 0 12px; font-size: 15px; color: #2c5340; }
+  .pgm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .pgm-field { display: grid; gap: 5px; min-width: 0; }
+  .pgm-field > span { color: #6f7f76; font-size: 12px; }
+  .pgm-field.wide { grid-column: 1 / -1; }
+  .pgm-cases { display: grid; gap: 10px; }
+  .pgm-case { display: grid; grid-template-columns: 1fr 1fr 92px 74px 34px; gap: 8px; align-items: start; padding: 10px; border: 1px solid #e3ebe5; border-radius: 12px; background: #fafcfb; }
+  .pgm-case textarea { min-height: 68px; width: 100%; resize: vertical; }
+  .pgm-case-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .pgm-assign { display: grid; gap: 8px; }
+  .pgm-assign label { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e3ebe5; border-radius: 10px; background: #fafcfb; font-size: 13px; color: #3b4c43; }
+  .pgm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .pgm-hint { color: #7b8a81; font-size: 12px; }
+  .pgm-empty { padding: 26px; border: 1px dashed #d8e3db; border-radius: 12px; color: #748078; background: #f9fbf9; text-align: center; font-size: 13px; line-height: 1.7; }
+  .pgm-total { margin-left: auto; color: #2c5340; font-weight: 700; font-size: 13px; }
+  @media (max-width: 900px) {
+    .pgm-layout { grid-template-columns: 1fr; }
+    .pgm-items { max-height: none; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .pgm-case { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="pgm-page">
+<div class="topbar">
+  <span class="brand">编程题库</span>
+  <span class="rolepill">教师端</span>
+  <span class="school" id="pgmWho"></span>
+  <span class="spacer"></span>
+  <a href="/teacher" id="pgmBack">返回课程中心</a>
+  <button id="pgmLogout" type="button">退出</button>
+</div>
+
+<div class="pgm-wrap" id="pgmApp">
+  <div class="pgm-head">
+    <div>
+      <h1>编程题库</h1>
+      <p>请从课程中心进入具体信息技术课程使用；题目分配到本人课程后学生才能作答。</p>
+    </div>
+  </div>
+  <div class="pgm-empty">正在加载…</div>
+</div>
+
+<script src="/site.js?v=20261211visual1"></script>
+<script>
+(function () {
+  const app = document.getElementById('pgmApp');
+  const canProgram = async function () {
+    const data = await CS.api('/api/auth/my-platform-capabilities');
+    return data.capabilities.some(g => g.capability_key === 'programming') && data.subjects.some(s => s.subject === '信息技术');
+  };
+  const LANGS = [['cpp', 'C++'], ['c', 'C'], ['java', 'Java'], ['python', 'Python']];
+  let me = null;
+  let infoCourses = [];
+  let currentCourse = null;
+  let problems = [];
+  let cur = null;          // 当前编辑题目（null = 新建）
+  let cases = [];          // [{input,expected_output,score,is_sample}]
+  let assigned = {};       // course_id -> true
+  let dirty = false;       // 有未保存修改时切换题目需确认
+
+  function esc(v) { return CS.esc(v == null ? '' : String(v)); }
+  function langLabel(k) {
+    const hit = LANGS.filter(function (l) { return l[0] === k; })[0];
+    return hit ? hit[1] : (k || '未知');
+  }
+  function busy(btn, on, text) {
+    if (!btn) return;
+    if (on) { btn.dataset.old = btn.textContent; btn.disabled = true; btn.textContent = text || '处理中…'; }
+    else { btn.disabled = false; if (btn.dataset.old) btn.textContent = btn.dataset.old; }
+  }
+
+  function renderShell() {
+    app.innerHTML =
+      '<div class="pgm-head"><div><h1>编程题库</h1>' +
+        '<p>' + (currentCourse ? '当前课程：' + esc(currentCourse.title) + '。新题默认分配到本课程；也可在下方调整。' : '从课程中心进入具体信息技术课程后使用；题目分配到本人课程后学生才能看到。') + '</p></div></div>' +
+      '<div class="pgm-layout">' +
+        '<aside class="pgm-list">' +
+          '<div class="pgm-list-head"><b>我的题目</b>' +
+            '<button class="btn small" type="button" id="pgmNew">新建</button></div>' +
+          '<div class="pgm-items" id="pgmItems"></div>' +
+        '</aside>' +
+        '<section class="pgm-editor" id="pgmEditor"></section>' +
+      '</div>';
+    document.getElementById('pgmNew').onclick = async function () {
+      if (cur && !await guardDirty()) return;
+      editNew();
+    };
+    // 编辑区任意输入都标记为未保存，切换题目时提示，避免静默丢失草稿。
+    document.getElementById('pgmEditor').addEventListener('input', function () { dirty = true; });
+    document.getElementById('pgmEditor').addEventListener('change', function () { dirty = true; });
+  }
+
+  async function guardDirty() {
+    if (!dirty) return true;
+    const ok = await CS.confirm('当前修改还没有保存，确定放弃这些修改？');
+    if (ok) dirty = false;
+    return ok;
+  }
+
+  function renderList() {
+    const box = document.getElementById('pgmItems');
+    if (!box) return;
+    if (!problems.length) {
+      box.innerHTML = '<div class="pgm-empty">还没有题目，点“新建”开始。</div>';
+      return;
+    }
+    box.innerHTML = problems.map(function (p) {
+      const on = cur && cur.problem_id === p.problem_id ? ' on' : '';
+      return '<button class="pgm-item' + on + '" type="button" data-pid="' + esc(p.problem_id) + '">' +
+        '<b>' + esc(p.title) + '</b>' +
+        '<span>' + esc(langLabel(p.language_key)) + ' · 难度 ' + esc(p.difficulty) +
+        ' · ' + esc(p.time_limit_ms) + ' ms</span></button>';
+    }).join('');
+    box.querySelectorAll('[data-pid]').forEach(function (b) {
+      b.onclick = async function () {
+        const id = Number(b.dataset.pid);
+        if (cur && cur.problem_id === id) return;
+        if (!await guardDirty()) return;
+        selectProblem(id);
+      };
+    });
+  }
+
+  function metaForm(p) {
+    p = p || {};
+    return '<div class="pgm-card"><h2>基本信息</h2><div class="pgm-grid">' +
+      '<label class="pgm-field wide"><span>标题</span>' +
+        '<input class="input" id="pgmTitle" maxlength="200" value="' + esc(p.title) + '"></label>' +
+      '<label class="pgm-field"><span>难度（1~3）</span>' +
+        '<input class="input" id="pgmDiff" type="number" min="1" max="3" value="' + esc(p.difficulty || 1) + '"></label>' +
+      '<label class="pgm-field"><span>时间限制（ms）</span>' +
+        '<input class="input" id="pgmTime" type="number" min="1" max="60000" value="' + esc(p.time_limit_ms || 1000) + '"></label>' +
+      '<label class="pgm-field"><span>内存限制（MB）</span>' +
+        '<input class="input" id="pgmMem" type="number" min="1" max="4096" value="' + esc(p.memory_limit_mb || 256) + '"></label>' +
+      '<label class="pgm-field"><span>默认语言（学生可切换 C++ / C / Python）</span><select class="input" id="pgmLang">' +
+        LANGS.map(function (l) {
+          return '<option value="' + l[0] + '"' + (p.language_key === l[0] ? ' selected' : '') + '>' + l[1] + '</option>';
+        }).join('') + '</select></label>' +
+      '<label class="pgm-field wide"><span>题目描述</span>' +
+        '<textarea class="textarea" id="pgmDesc" rows="7">' + esc(p.description) + '</textarea></label>' +
+      '</div></div>';
+  }
+
+  function caseRows() {
+    if (!cases.length) return '<div class="pgm-empty">还没有测试点。至少一个测试点才能让学生提交。</div>';
+    return cases.map(function (c, i) {
+      return '<div class="pgm-case" data-ci="' + i + '">' +
+        '<label class="pgm-field"><span>输入</span><textarea class="textarea" data-f="input">' + esc(c.input) + '</textarea></label>' +
+        '<label class="pgm-field"><span>期望输出</span><textarea class="textarea" data-f="expected_output">' + esc(c.expected_output) + '</textarea></label>' +
+        '<label class="pgm-field"><span>分值</span><input class="input" type="number" min="0" max="1000" data-f="score" value="' + esc(c.score) + '"></label>' +
+        '<label class="pgm-field"><span>公开样例</span><input type="checkbox" data-f="is_sample"' + (c.is_sample ? ' checked' : '') + '></label>' +
+        '<button class="btn small gray" type="button" data-del="' + i + '" aria-label="删除第 ' + (i + 1) + ' 个测试点">删</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderEditor() {
+    const box = document.getElementById('pgmEditor');
+    if (!box) return;
+    const total = cases.reduce(function (s, c) { return s + (Number(c.score) || 0); }, 0);
+    box.innerHTML =
+      metaForm(cur) +
+      '<div class="pgm-card"><h2>测试点</h2><div class="pgm-cases" id="pgmCases">' + caseRows() + '</div>' +
+        '<div class="pgm-case-foot"><button class="btn small gray" type="button" id="pgmAddCase">添加测试点</button>' +
+        '<span class="pgm-total">总分 ' + total + '</span></div></div>' +
+      '<div class="pgm-card"><h2>分配到课程</h2>' +
+        (infoCourses.length
+          ? '<div class="pgm-assign" id="pgmAssign">' + infoCourses.map(function (c) {
+              return '<label><input type="checkbox" data-cid="' + esc(c.id) + '"' +
+                (assigned[c.id] ? ' checked' : '') + '> ' + esc(c.title) + '</label>';
+            }).join('') + '</div>'
+          : '<div class="pgm-empty">你名下还没有信息技术课程，创建课程后即可分配题目。</div>') +
+        '<p class="pgm-hint">分配只对本人任教的信息技术课程生效；取消分配后学生立即看不到该题。</p></div>' +
+      '<div class="pgm-actions">' +
+        '<button class="btn" type="button" id="pgmSave">' + (cur ? '保存修改' : '创建题目') + '</button>' +
+        (cur ? '<button class="btn gray" type="button" id="pgmArchive">下架题目</button>' : '') +
+        '<span class="pgm-hint" id="pgmState"></span></div>';
+
+    document.getElementById('pgmAddCase').onclick = function () {
+      syncCases();
+      cases.push({ input: '', expected_output: '', score: 10, is_sample: false });
+      renderEditor();
+    };
+    document.getElementById('pgmSave').onclick = function () { save(this); };
+    const arch = document.getElementById('pgmArchive');
+    if (arch) arch.onclick = function () { archive(this); };
+    bindEditor();
+  }
+
+  function bindEditor() {
+    const box = document.getElementById('pgmCases');
+    if (box) {
+      box.addEventListener('input', function (e) {
+        const row = e.target.closest('[data-ci]');
+        if (!row) return;
+        const f = e.target.dataset.f;
+        if (!f) return;
+        const c = cases[Number(row.dataset.ci)];
+        if (!c) return;
+        if (f === 'is_sample') c.is_sample = e.target.checked;
+        else if (f === 'score') c.score = Number(e.target.value) || 0;
+        else c[f] = e.target.value;
+        const totalEl = box.parentElement.querySelector('.pgm-total');
+        if (totalEl) {
+          totalEl.textContent = '总分 ' + cases.reduce(function (s, x) { return s + (Number(x.score) || 0); }, 0);
+        }
+      });
+      box.addEventListener('change', function (e) {
+        if (e.target.dataset.f !== 'is_sample') return;
+        const row = e.target.closest('[data-ci]');
+        const c = cases[Number(row.dataset.ci)];
+        if (c) c.is_sample = e.target.checked;
+      });
+      box.querySelectorAll('[data-del]').forEach(function (b) {
+        b.onclick = function () {
+          syncCases();
+          cases.splice(Number(b.dataset.del), 1);
+          renderEditor();
+        };
+      });
+    }
+    const assign = document.getElementById('pgmAssign');
+    if (assign) {
+      assign.querySelectorAll('[data-cid]').forEach(function (cb) {
+        cb.onchange = function () { toggleAssign(cb.dataset.cid, cb.checked, cb); };
+      });
+    }
+  }
+
+  function syncCases() {
+    document.querySelectorAll('#pgmCases [data-ci]').forEach(function (row) {
+      const c = cases[Number(row.dataset.ci)];
+      if (!c) return;
+      row.querySelectorAll('[data-f]').forEach(function (el) {
+        const f = el.dataset.f;
+        if (f === 'is_sample') c.is_sample = el.checked;
+        else if (f === 'score') c.score = Number(el.value) || 0;
+        else c[f] = el.value;
+      });
+    });
+  }
+
+  function readForm() {
+    return {
+      title: (document.getElementById('pgmTitle').value || '').trim(),
+      description: (document.getElementById('pgmDesc').value || '').trim() || null,
+      difficulty: Number(document.getElementById('pgmDiff').value),
+      time_limit_ms: Number(document.getElementById('pgmTime').value),
+      memory_limit_mb: Number(document.getElementById('pgmMem').value),
+      language_key: document.getElementById('pgmLang').value
+    };
+  }
+
+  function validate(form) {
+    if (!form.title) return '请填写标题';
+    if (!(form.difficulty >= 1 && form.difficulty <= 3)) return '难度只能是 1/2/3';
+    if (!(form.time_limit_ms >= 1 && form.time_limit_ms <= 60000)) return '时间限制需在 1~60000 ms';
+    if (!(form.memory_limit_mb >= 1 && form.memory_limit_mb <= 4096)) return '内存限制需在 1~4096 MB';
+    return '';
+  }
+
+  async function save(btn) {
+    syncCases();
+    const newAssignments = Object.keys(assigned).filter(function (cid) { return assigned[cid]; });
+    const form = readForm();
+    const bad = validate(form);
+    if (bad) { CS.toast(bad); return; }
+    const state = document.getElementById('pgmState');
+    busy(btn, true, '保存中…');
+    try {
+      let id = cur ? cur.problem_id : 0;
+      if (id) {
+        await CS.api('/api/teacher/programming/problems/' + id, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form)
+        });
+      } else {
+        const res = await CS.post('/api/teacher/programming/problems', form);
+        id = res.problem_id;
+      }
+      await CS.api('/api/teacher/programming/problems/' + id + '/test-cases', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cases: cases.map(function (c) {
+          return { input: c.input, expected_output: c.expected_output, score: Number(c.score) || 0, is_sample: !!c.is_sample };
+        }) })
+      });
+      if (!cur) {
+        for (const cid of newAssignments) {
+          await CS.post('/api/teacher/programming/problems/' + id + '/course-assignments', { course_id: cid });
+        }
+      }
+      CS.toast(cur ? '已保存' : '题目已创建');
+      dirty = false;
+      await loadProblems();
+      await selectProblem(id);
+    } catch (e) {
+      if (state) state.textContent = '';
+      CS.toast('保存失败：' + (e.message || '请稍后再试'));
+    } finally {
+      busy(btn, false);
+    }
+  }
+
+  async function archive(btn) {
+    if (!cur) return;
+    if (!await CS.confirm('下架《' + cur.title + '》？下架后学生不再看到，历史提交仍保留。')) return;
+    busy(btn, true, '处理中…');
+    try {
+      await CS.del('/api/teacher/programming/problems/' + cur.problem_id);
+      CS.toast('已下架');
+      cur = null;
+      await loadProblems();
+      editNew();
+    } catch (e) {
+      CS.toast('下架失败：' + (e.message || '请稍后再试'));
+    } finally {
+      busy(btn, false);
+    }
+  }
+
+  async function toggleAssign(courseId, checked, cb) {
+    if (!cur) {
+      // 新题尚未落库，先记录意向课程；创建成功后由 save() 统一分配。
+      assigned[courseId] = checked;
+      return;
+    }
+    cb.disabled = true;
+    try {
+      if (checked) {
+        await CS.post('/api/teacher/programming/problems/' + cur.problem_id + '/course-assignments',
+          { course_id: courseId });
+        assigned[courseId] = true;
+      } else {
+        await CS.del('/api/teacher/programming/problems/' + cur.problem_id +
+          '/course-assignments/' + encodeURIComponent(courseId));
+        delete assigned[courseId];
+      }
+      CS.toast(checked ? '已分配到课程' : '已取消分配');
+    } catch (e) {
+      cb.checked = !checked;
+      CS.toast('操作失败：' + (e.message || '请稍后再试'));
+    } finally {
+      cb.disabled = false;
+    }
+  }
+
+  function editNew() {
+    cur = null;
+    cases = [{ input: '', expected_output: '', score: 10, is_sample: true }];
+    assigned = {};
+    if (currentCourse) assigned[currentCourse.id] = true;
+    dirty = false;
+    renderList();
+    renderEditor();
+  }
+
+  async function selectProblem(id) {
+    const state = document.getElementById('pgmState');
+    try {
+      const [detail, tc, asg] = await Promise.all([
+        CS.api('/api/teacher/programming/problems/' + id),
+        CS.api('/api/teacher/programming/problems/' + id + '/test-cases'),
+        CS.api('/api/teacher/programming/problems/' + id + '/course-assignments')
+      ]);
+      cur = detail.item;
+      cases = (tc.cases || []).map(function (c) {
+        return { input: c.input, expected_output: c.expected_output, score: c.score, is_sample: !!c.is_sample };
+      });
+      assigned = {};
+      (asg.course_ids || []).forEach(function (cid) { assigned[cid] = true; });
+      dirty = false;
+      renderList();
+      renderEditor();
+    } catch (e) {
+      if (state) state.textContent = '';
+      CS.toast('打开题目失败：' + (e.message || '请稍后再试'));
+    }
+  }
+
+  async function loadProblems() {
+    const data = await CS.api('/api/teacher/programming/problems');
+    problems = data.items || [];
+    renderList();
+  }
+
+  async function boot() {
+    try {
+      me = await CS.api('/api/auth/me');
+    } catch (e) {
+      location.replace('/login?next=%2Fprogramming&reason=expired');
+      return;
+    }
+    if (!me || (me.role !== 'TEACHER' && me.role !== 'ADMIN')) {
+      location.replace('/login?next=%2Fprogramming&reason=forbidden');
+      return;
+    }
+    if (!await canProgram()) {
+      app.innerHTML = '<div class="pgm-empty"><b>本账号不开放编程平台</b><br>编程平台仅对具备信息技术学科资格和编程能力的教师开放。</div>';
+      return;
+    }
+    document.getElementById('pgmWho').textContent = me.real_name || me.user_id || '';
+    try {
+      const data = await CS.api('/api/teacher/courses');
+      infoCourses = (data.courses || []).filter(function (c) {
+        return (c.subject || '').trim() === '信息技术';
+      });
+    } catch (e) {
+      infoCourses = [];
+    }
+    const params = new URLSearchParams(location.search);
+    const courseId = params.get('course_id') || '';
+    currentCourse = infoCourses.filter(function (c) { return String(c.id) === courseId; })[0] || null;
+    if (!currentCourse) {
+      app.innerHTML = '<div class="pgm-empty"><b>请从课程进入编程题库</b><br>课程不存在、不属于你、不是信息技术课程，或入口缺少课程信息。</div>';
+      return;
+    }
+    const back = document.getElementById('pgmBack');
+    if (back) {
+      const tab = params.get('tab') || '';
+      back.href = currentCourse ? '/teacher?course_id=' + encodeURIComponent(currentCourse.id)
+        + (tab ? '&tab=' + encodeURIComponent(tab) : '') : '/teacher';
+      back.textContent = currentCourse ? '返回课程：' + currentCourse.title : '返回课程中心';
+    }
+    renderShell();
+    editNew();
+    try {
+      await loadProblems();
+      renderEditor();
+    } catch (e) {
+      const box = document.getElementById('pgmItems');
+      if (box) {
+        box.innerHTML = '<div class="pgm-empty">' + esc(e.status === 403
+          ? '当前账号没有编程题库权限（需要编程能力与信息技术学科资格）。'
+          : (e.message || '加载失败')) + '</div>';
+      }
+    }
+  }
+
+  document.getElementById('pgmLogout').onclick = async function () {
+    try { await CS.post('/api/auth/logout', {}); } catch (e) { /* 尽力而为 */ }
+    CS.setToken('');
+    location.replace('/login?next=%2Fprogramming');
+  };
+
+  boot();
+})();
+</script>
+</body>
+</html>
